@@ -1,4 +1,5 @@
-import { CELL, GRID, SOLO_WAYPOINTS, WAYPOINTS } from './lane1';
+import { CELL, GRID, WAYPOINTS } from './lane1';
+import { SOLO_GRID, SOLO_MAP_WAYPOINTS } from './solo-map';
 import {
   BREAK_TIME, COPTER_COST, CREEPS_PER_WAVE, DIFFICULTIES, LIFE_COST, MAX_MOVE_SPEED,
   RULES, SPAWN_INTERVAL, START_LIVES, TOWERS, WAVES, armorFactor, missileSpeed, type Mode, type Rules,
@@ -90,15 +91,15 @@ const mulberry32 = (seed: number) => () => {
 };
 
 export class Game {
-  readonly cols = GRID[0].length;
-  readonly rows = GRID.length;
+  cols = 0;
+  rows = 0;
   readonly cell = CELL;
-  readonly width = this.cols * CELL;
-  readonly height = this.rows * CELL;
+  width = 0;
+  height = 0;
   waypoints: Rect[] = [];
-  readonly walkable: Uint8Array;
-  readonly buildable: Uint8Array;
-  readonly occupied: Int32Array;
+  walkable = new Uint8Array(0);
+  buildable = new Uint8Array(0);
+  occupied = new Int32Array(0);
   readonly bugfixes: boolean;
   mode: Mode = 'original';
   rules: Rules = RULES.original;
@@ -134,14 +135,6 @@ export class Game {
     this.bugfixes = opts.bugfixes ?? true;
     this.ruleOverrides = opts.rules ?? {};
     this.rng = mulberry32(opts.seed ?? Date.now());
-    const n = this.cols * this.rows;
-    this.walkable = new Uint8Array(n);
-    this.buildable = new Uint8Array(n);
-    this.occupied = new Int32Array(n);
-    GRID.forEach((row, y) => [...row].forEach((ch, x) => {
-      this.walkable[y * this.cols + x] = ch === '#' ? 0 : 1;
-      this.buildable[y * this.cols + x] = ch === '.' ? 1 : 0;
-    }));
     this.setMode(opts.mode ?? 'original');
   }
 
@@ -154,7 +147,20 @@ export class Game {
     this.mode = mode;
     this.rules = { ...(RULES[mode] ?? RULES.original), ...this.ruleOverrides };
     this.lives = this.rules.startLives;
-    const route = mode === 'solo' ? SOLO_WAYPOINTS : WAYPOINTS;
+    const grid = mode === 'solo' ? SOLO_GRID : GRID;
+    const route = mode === 'solo' ? SOLO_MAP_WAYPOINTS : WAYPOINTS;
+    this.cols = grid[0].length;
+    this.rows = grid.length;
+    this.width = this.cols * CELL;
+    this.height = this.rows * CELL;
+    const n = this.cols * this.rows;
+    this.walkable = new Uint8Array(n);
+    this.buildable = new Uint8Array(n);
+    this.occupied = new Int32Array(n);
+    grid.forEach((row, y) => [...row].forEach((ch, x) => {
+      this.walkable[y * this.cols + x] = ch === '#' ? 0 : 1;
+      this.buildable[y * this.cols + x] = ch === '.' ? 1 : 0;
+    }));
     this.waypoints = route.map((w) => ({ x: w.x * CELL, y: w.y * CELL, w: w.w * CELL, h: w.h * CELL }));
     this.targetCells = this.waypoints.map((r) => this.cellsInRect(r));
     this.fields = this.computeFields(this.occupied)!;

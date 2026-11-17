@@ -2,6 +2,7 @@ import './start.css';
 import { Game } from '../core/sim';
 import { AIMS, creepScale, familyOf, proceduralArt, terrain } from '../art/procedural';
 import { getSfx } from '../audio/sfx';
+import { SHOWCASE_BUILDS, SHOWCASE_FACILITY } from '../core/showcase';
 
 const PX = 12;
 const RES = 0.6;
@@ -15,22 +16,16 @@ const sfx = getSfx();
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const art = proceduralArt();
 
-const ATTRACT_BUILDS: [string, number, number, number][] = [
-  ['oC33', 56, 44, 4], ['oC35', 63, 44, 3], ['oC40', 56, 56, 2], ['oC45', 63, 56, 0], ['oC48', 66, 46, 0],
-  ['h000', 70, 52, 6], ['oC43', 77, 56, 0], ['oC02', 88, 54, 0], ['oC46', 92, 58, 0], ['oC03', 96, 44, 0],
-  ['oC49', 100, 52, 0], ['oC33', 52, 50, 3], ['oC35', 52, 56, 2], ['h000', 74, 46, 5], ['oC47', 88, 46, 0],
-];
-
 function newAttractGame() {
   const g = new Game({ seed: Math.floor(Math.random() * 1e9), mode: 'solo' });
   g.start('easy');
   g.gold = 1e6;
   g.lives = 1e6;
   g.level = 3 + Math.floor(Math.random() * 8);
-  g.place('hC09', 40, 40);
+  g.place('hC09', ...SHOWCASE_FACILITY);
   g.buyCopter('super');
   g.buyCopter('advanced');
-  for (const [id, x, y, ups] of ATTRACT_BUILDS) {
+  for (const [id, x, y, ups] of SHOWCASE_BUILDS) {
     if (!g.place(id, x, y).ok) continue;
     const t = g.towers[g.towers.length - 1];
     for (let i = 0; i < ups; i++) g.upgrade(t.id);
@@ -51,7 +46,6 @@ function staticLayer(g: Game) {
 
 let game = newAttractGame();
 let layer = staticLayer(game);
-let path = game.previewPath().filter(([x, y]) => x / game.cell > 50 && x / game.cell < 104 && y / game.cell > 36 && y / game.cell < 64);
 let running = true;
 const facing = new Map<number, number>();
 const last = new Map<number, [number, number]>();
@@ -64,13 +58,10 @@ resize();
 window.addEventListener('resize', resize);
 
 function cameraAt(t: number): [number, number] {
-  const k = PX / game.cell;
-  if (!path.length || reduceMotion) return [game.cols * PX * 0.62, game.rows * PX * 0.42];
-  const f = ((Math.sin(t / 26) + 1) / 2) * (path.length - 1);
-  const i = Math.floor(f);
-  const [ax, ay] = path[i];
-  const [bx, by] = path[Math.min(path.length - 1, i + 1)];
-  return [(ax + (bx - ax) * (f - i)) * k, (ay + (by - ay) * (f - i)) * k];
+  const cx = game.cols * PX * 0.5;
+  const cy = game.rows * PX * 0.5;
+  if (reduceMotion) return [cx, cy];
+  return [cx + Math.sin(t / 19) * game.cols * PX * 0.06, cy + Math.cos(t / 23) * game.rows * PX * 0.06];
 }
 
 function draw(t: number) {
@@ -78,7 +69,7 @@ function draw(t: number) {
   const w = canvas.width;
   const h = canvas.height;
   const [cx, cy] = cameraAt(t);
-  const zoom = Math.max(w / (game.cols * PX * 0.62), h / (game.rows * PX * 0.62));
+  const zoom = Math.max(w / (game.cols * PX * 0.85), h / (game.rows * PX * 0.85));
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#0c0e12';
   ctx.fillRect(0, 0, w, h);
@@ -149,7 +140,6 @@ function frame(now: number) {
   if (game.over || game.level >= 25) {
     game = newAttractGame();
     layer = staticLayer(game);
-    path = game.previewPath().filter(([x, y]) => x / game.cell > 50 && x / game.cell < 104 && y / game.cell > 36 && y / game.cell < 64);
   }
   draw(now / 1000);
 }

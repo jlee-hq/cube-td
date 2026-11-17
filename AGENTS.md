@@ -25,6 +25,7 @@ Web remake (single lane) of the WC3 map Cube Defense 5.2. Source data was decode
 - To swap in real art, drop PNGs in `public/sprites/` and map keys in `public/sprites/manifest.json`, e.g. `{ "creep:hC26": "creeps/noob.png", "tower:oC33": "towers/dilapidated.png", "turret:oC33": "turrets/dilapidated.png" }`.
   Keys: `tower:<id>`, `turret:<id>` (drawn pointing right, rotated to aim), `creep:<waveId>` (facing right), `proj:<arrow|rock|bolt|shard|orb|fireball|bullet|shell>`, `portal:spawn|exit`, `fx:dot|spark|ring|shadow`. Images are scaled to the procedural size.
 - `http://localhost:5199/dev/sheet.html` renders every sprite for review (dev only).
+- Tower layout for the start-page backdrop and `?demo` lives in `src/core/showcase.ts` (solo-map coordinates).
 - Dev-only URL flags: `?demo` (prebuilt board, level 15 mid-wave), `?demo=walk` (few towers, 99 lives), `&fit` (Phaser: start zoomed out).
 - Headless check: `chrome --headless=new --use-angle=swiftshader --enable-unsafe-swiftshader --timeout=9000 --window-size=1500,950 --screenshot=out.png "http://localhost:5199/phaser.html?demo"`. Very large windows render black under swiftshader; that is a headless limitation.
 
@@ -38,7 +39,7 @@ Web remake (single lane) of the WC3 map Cube Defense 5.2. Source data was decode
 - `src/audio/sfx.ts`: procedural WebAudio SFX (no files). Created lazily on first pointer/key press (autoplay policy). Mute: M key or panel button; volume persisted in localStorage `cube-td:audio`.
 
 ## Game modes
-- `RULES` in `src/core/data.ts`: `original` (map numbers, original lane route) and `solo` (extended route through the bottom-left rooms via `SOLO_WAYPOINTS` in `lane1.ts`; 3 lives, +10 start gold; economy per difficulty in `byDifficulty`: Easy/Ultimate/USG bounty x1.5, round bonus 5+3/level, air HP x0.6; Normal 1.25/2/0.75; Hard 1.1/1/0.85; Insane 1/1/0.9). Chosen on the menu; persisted in localStorage `cube-td:mode` (default solo). Terrain art lives in `src/art/terrain.ts`; Phaser re-renders it when the route changes.
+- `RULES` in `src/core/data.ts`: `original` (original 114x114 map from `lane1.ts`, map numbers) and `solo` (compact 56x40 map in `src/core/solo-map.ts`: central four-gate "cube" courtyard the route crosses twice (WP3 via the east gate, WP5 via the south gate), WP1 room is a pass-through (enter west, leave south-east to WP2), no path cell is walked twice, two-entrance rooms around spawn, WP1, WP3 and the exit, wall stubs and pillars, ASCII-editable: `#` wall, `.` buildable, `,` walkable no-build; waypoint rects in `SOLO_MAP_WAYPOINTS`; 3 lives, +10 start gold, economy per difficulty in `byDifficulty`). `Game.setMode()` swaps the whole map (dims, grid, route). Chosen on the menu; persisted in localStorage `cube-td:mode` (default solo). Phaser re-renders terrain and re-fits the camera when the map changes; the compact map opens at full-map zoom.
 - `new Game({ mode, rules })` accepts partial rule overrides for tuning. Balance runs: `GAME_MODE=solo RULES='{"bountyMul":2}' npm run balance` (do not use `MODE`; Vite reserves it).
 
 ## Entry points (Phaser is the only active front end)

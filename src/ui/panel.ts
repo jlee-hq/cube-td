@@ -1,4 +1,4 @@
-import { BREAK_TIME, BUILD_MENU, COPTER_COST, CREEPS_PER_WAVE, DIFFICULTIES, LIFE_COST, MODE_INFO, TOWERS, WAVES, avgDps, type Mode, type Tier, type TowerDef } from '../core/data';
+import { BREAK_TIME, BUILD_MENU, COPTER_COST, CREEPS_PER_WAVE, DIFFICULTIES, LIFE_COST, MODE_INFO, RULES, TOWERS, WAVES, avgDps, type Mode, type Tier, type TowerDef } from '../core/data';
 import type { Game } from '../core/sim';
 import type { Controller } from './controller';
 
@@ -271,7 +271,7 @@ export function mountPanel(ctrl: Controller, panel: HTMLElement, overlay: HTMLEl
       overlay.innerHTML = `<div class="card"><h1>New game</h1><p class="muted">Choose a rule set</p>
         <div class="modes">${(['solo', 'original'] as Mode[]).map((m) => `<button class="${g.mode === m ? 'on' : ''}" data-action="mode" data-arg="${m}"><b>${MODE_INFO[m].name}</b><small>${MODE_INFO[m].blurb}</small></button>`).join('')}</div>
         <p class="muted">Pick a difficulty</p>
-        <div class="diffs">${DIFFICULTIES.map((d) => `<button data-action="start" data-arg="${d.id}"><b>${d.name}</b><small>${d.startGold + g.rules.startGoldBonus}g start${d.speedMul > 1 ? ` · +${Math.round((d.speedMul - 1) * 100)}% speed` : ''}</small></button>`).join('')}</div>
+        <div class="diffs">${DIFFICULTIES.map((d) => `<button data-action="start" data-arg="${d.id}"><b>${d.name}</b><small>${d.startGold + (RULES[g.mode].byDifficulty?.[d.id]?.startGoldBonus ?? RULES[g.mode].startGoldBonus)}g start${d.speedMul > 1 ? ` · +${Math.round((d.speedMul - 1) * 100)}% speed` : ''}</small></button>`).join('')}</div>
         <p class="muted small">${g.rules.startLives} ${g.rules.startLives === 1 ? 'life' : 'lives'}. Each leak costs a life; buy more for ${LIFE_COST}g. Every 4th level is an air wave.</p></div>`;
     } else {
       overlay.innerHTML = `<div class="card"><h1>${g.phase === 'won' ? 'Victory' : 'Defeat'}</h1>

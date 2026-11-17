@@ -178,7 +178,9 @@ export const RULES: Record<Mode, Rules> = {
     byDifficulty: {
       normal: { bountyMul: 1.25, roundBonusPerLevel: 2, airHpMul: 0.75 },
       hard: { bountyMul: 1.1, roundBonusPerLevel: 1, airHpMul: 0.85 },
-      insane: { bountyMul: 1, roundBonusPerLevel: 1, airHpMul: 0.9 },
+      insane: { bountyMul: 1, roundBonusPerLevel: 1, airHpMul: 0.9, startGoldBonus: 20 },
+      ultimate: { startGoldBonus: 35 },
+      usg: { startGoldBonus: 40 },
     },
   },
 };

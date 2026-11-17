@@ -167,11 +167,3 @@ export const WAYPOINTS = [
   }
 ] as const;
 
-export const SOLO_WAYPOINTS = [
-  ...WAYPOINTS.slice(0, 6),
-  { name: 'Region 052', x: 51, y: 60, w: 1.5, h: 1.5 },
-  { name: 'Region 051', x: 19.5, y: 59, w: 3.5, h: 3.5 },
-  { name: 'Region 054', x: 17.5, y: 83, w: 5, h: 3.5 },
-  { name: 'Region 053', x: 51, y: 83, w: 1.5, h: 1.5 },
-  WAYPOINTS[6],
-];

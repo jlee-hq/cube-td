@@ -108,7 +108,7 @@ class LaneScene extends Phaser.Scene {
   private focusBuildArea() {
     const cam = this.cameras.main;
     const g = this.ctrl.game;
-    this.zoomTo(Math.max(this.minZoom, Math.min(1.25, this.minZoom * 1.9)));
+    this.zoomTo(g.cols <= 64 ? this.minZoom : Math.max(this.minZoom, Math.min(1.25, this.minZoom * 1.9)));
     cam.centerOn((g.cols * WP) / 2, (g.rows * WP) * 0.48);
   }
 
@@ -186,8 +186,9 @@ class LaneScene extends Phaser.Scene {
   }
 
   private syncRoute(g: Game) {
-    const key = g.waypoints.map((w) => w.x + ',' + w.y).join(';');
+    const key = `${g.cols}x${g.rows}:` + g.waypoints.map((w) => `${w.x},${w.y}`).join(';');
     if (key === this.routeKey) return;
+    const first = this.routeKey === '';
     this.routeKey = key;
     if (this.textures.exists('terrain')) this.textures.remove('terrain');
     this.textures.addCanvas('terrain', terrain(g, TERRAIN_PX));
@@ -195,6 +196,7 @@ class LaneScene extends Phaser.Scene {
     const wps = g.waypoints;
     [wps[0], wps[wps.length - 1]].forEach((r, i) => this.portals[i].setPosition((r.x + r.w / 2) * this.k, (r.y + r.h / 2) * this.k));
     this.pathKey = '';
+    if (!first) this.fitCamera(true);
   }
 
   private resetViews(g: Game) {

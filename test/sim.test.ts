@@ -113,14 +113,17 @@ describe('Game', () => {
     expect([orig.gold, orig.lives, orig.bountyFor(WAVES[2]), orig.creepHpFor(WAVES[3]), orig.roundBonus()]).toEqual([10, 1, 3, 1000, 5]);
   });
 
-  it('solo route uses the bottom-left rooms and is fully reachable', () => {
+  it('solo mode uses the compact 56x40 map and routes through the central cube twice', () => {
     const solo = new Game({ seed: 1, mode: 'solo' });
     const orig = new Game({ seed: 1 });
-    expect(solo.waypoints.length).toBe(11);
-    expect(solo.fields.every((f, i) => i === 0 || f.length > 0)).toBe(true);
+    expect([solo.cols, solo.rows]).toEqual([56, 40]);
+    expect([orig.cols, orig.rows]).toEqual([114, 114]);
     expect(Number.isFinite(solo.pathLength())).toBe(true);
-    expect(solo.pathLength()).toBeGreaterThan(orig.pathLength() * 1.4);
-    expect(solo.previewPath().some(([x, y]) => x < 30 * 64 && y > 70 * 64)).toBe(true);
+    const inCube = solo.previewPath().map(([x, y]) => x > 23 * 64 && x < 33 * 64 && y > 15 * 64 && y < 25 * 64);
+    const entries = inCube.filter((v, i) => v && !inCube[i - 1]).length;
+    expect(entries).toBeGreaterThanOrEqual(2);
+    solo.setMode('original');
+    expect([solo.cols, solo.rows]).toEqual([114, 114]);
   });
 
   it('send next wave skips timers, pays the early-call bonus in solo, and overlaps once spawning is done', () => {
