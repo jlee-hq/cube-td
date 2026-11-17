@@ -155,7 +155,7 @@ describe('Game', () => {
     g.start('easy');
     g.gold = 100;
     g.lives = 99;
-    expect(g.place('oC35', 56, 30).ok).toBe(true);
+    expect(g.place('oC33', 56, 30).ok).toBe(true);
     let fired = false;
     for (let i = 0; i < 2000 && !fired; i++) {
       g.update(1 / 30);
@@ -171,6 +171,25 @@ describe('Game', () => {
     for (let i = 0; i < 120 && g.projectiles.some((q) => q.id === p.id); i++) g.update(1 / 30);
     expect(g.projectiles.some((q) => q.id === p.id)).toBe(false);
     expect(target.hp).toBeLessThan(hp);
+  });
+
+  it('ground-tower cannonballs fly to a fixed spot and splash there instead of homing', () => {
+    const g = new Game({ seed: 1 });
+    g.start('easy');
+    g.gold = 100;
+    g.lives = 99;
+    expect(g.place('oC35', 56, 30).ok).toBe(true);
+    let p = g.projectiles[0];
+    for (let i = 0; i < 2000 && !p; i++) { g.update(1 / 30); p = g.projectiles[0]; }
+    expect(p).toBeDefined();
+    expect(p.targetId).toBe(0);
+    const [tx, ty] = [p.tx, p.ty];
+    while (g.projectiles.includes(p)) {
+      g.update(1 / 30);
+      expect([p.tx, p.ty]).toEqual([tx, ty]);
+    }
+    const hit = g.effects.find((e) => e.kind === 'hit' && e.source === 'oC35');
+    expect(hit && [hit.x1, hit.y1]).toEqual([tx, ty]);
   });
 });
 

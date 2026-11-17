@@ -2,7 +2,7 @@ import { CELL, GRID, WAYPOINTS } from './lane1';
 import { SOLO_GRID, SOLO_MAP_WAYPOINTS } from './solo-map';
 import {
   BREAK_TIME, COPTER_COST, CREEPS_PER_WAVE, DIFFICULTIES, LIFE_COST, MAX_MOVE_SPEED,
-  RULES, SPAWN_INTERVAL, START_LIVES, TOWERS, WAVES, armorFactor, missileSpeed, type Mode, type Rules,
+  RULES, SPAWN_INTERVAL, START_LIVES, TOWERS, WAVES, armorFactor, isArtillery, missileSpeed, type Mode, type Rules,
   type DifficultyDef, type DifficultyId, type Tier, type TowerDef, type WaveDef,
 } from './data';
 
@@ -427,6 +427,36 @@ export class Game {
     if (dist <= move) { c.x = tx; c.y = ty; } else { c.x += (dx / dist) * move; c.y += (dy / dist) * move; }
   }
 
+  predictPosition(c: Creep, seconds: number): [number, number] {
+    let x = c.x;
+    let y = c.y;
+    let wp = c.wp;
+    const speed = c.speed * (this.time < c.slowUntil ? c.slowFactor : 1);
+    let t = seconds - Math.max(0, Math.max(c.stunUntil, c.snaredUntil) - this.time);
+    while (t > 0) {
+      const r = this.waypoints[wp];
+      if (this.inRect(x, y, r)) {
+        if (wp === this.waypoints.length - 1) break;
+        wp++;
+        continue;
+      }
+      let tx = r.x + r.w / 2;
+      let ty = r.y + r.h / 2;
+      if (!c.air) {
+        const next = this.stepCell(this.fields[wp], x, y);
+        if (next >= 0) { tx = ((next % this.cols) + 0.5) * CELL; ty = (Math.floor(next / this.cols) + 0.5) * CELL; }
+      }
+      const dt = Math.min(0.05, t);
+      const dx = tx - x;
+      const dy = ty - y;
+      const dist = Math.hypot(dx, dy);
+      const move = speed * dt;
+      if (dist <= move) { x = tx; y = ty; } else { x += (dx / dist) * move; y += (dy / dist) * move; }
+      t -= dt;
+    }
+    return [x, y];
+  }
+
   previewPath(): [number, number][] {
     const center = (r: Rect): [number, number] => [r.x + r.w / 2, r.y + r.h / 2];
     const pts: [number, number][] = [center(this.waypoints[0])];
@@ -517,7 +547,15 @@ export class Game {
     const snare = !!def.snare && this.time >= t.snareReadyAt;
     if (snare) t.snareReadyAt = this.time + def.snare!.cooldown;
     const speed = missileSpeed(def);
-    const p: Projectile = { id: this.nextId++, towerId: t.id, source: def.id, x: tx, y: ty, sx: tx, sy: ty, tx: target.x, ty: target.y, targetId: target.id, speed, damage: dmg, crit, snare, traveled: 0 };
+    let aimX = target.x;
+    let aimY = target.y;
+    const artillery = isArtillery(def) && speed > 0;
+    if (artillery) {
+      for (let i = 0; i < 2; i++) {
+        [aimX, aimY] = this.predictPosition(target, Math.hypot(aimX - tx, aimY - ty) / speed);
+      }
+    }
+    const p: Projectile = { id: this.nextId++, towerId: t.id, source: def.id, x: tx, y: ty, sx: tx, sy: ty, tx: aimX, ty: aimY, targetId: artillery ? 0 : target.id, speed, damage: dmg, crit, snare, traveled: 0 };
     if (speed <= 0) {
       this.effects.push({ kind: 'shot', x1: tx, y1: ty, x2: target.x, y2: target.y, radius: 0, color: def.color, ttl: 0.12, maxTtl: 0.12, source: def.id, crit });
       this.impact(p, target);

@@ -198,3 +198,7 @@ const MISSILE_SPEED: Record<string, number> = {
 };
 
 export const missileSpeed = (d: TowerDef) => MISSILE_SPEED[d.id] ?? 1500;
+
+const ARTILLERY = new Set(['oC35', 'oC34', 'oC07', 'oC38', 'hC44', 'oC43']);
+
+export const isArtillery = (d: TowerDef) => ARTILLERY.has(d.id);
