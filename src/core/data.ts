@@ -187,3 +187,12 @@ export const MODE_INFO: Record<Mode, { name: string; blurb: string }> = {
   original: { name: 'Original', blurb: 'Exact map numbers. Built for 8 players; very hard solo.' },
   solo: { name: 'Solo balance', blurb: 'More gold, scaling round bonus, softer air waves, 3 lives.' },
 };
+
+const MISSILE_SPEED: Record<string, number> = {
+  oC35: 900, oC34: 900, oC07: 900, oC38: 1000, hC44: 1100,
+  oC40: 1800, hC42: 2200, oC41: 2000,
+  oC48: 1200, oC45: 1100, e000: 2600, oC43: 1300, oC47: 1000, oC46: 1300, oC03: 900,
+  oC02: 0, oC49: 0,
+};
+
+export const missileSpeed = (d: TowerDef) => MISSILE_SPEED[d.id] ?? 1500;

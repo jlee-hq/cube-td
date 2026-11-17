@@ -96,7 +96,7 @@ describe('Game', () => {
   it('bot only spends earned gold and survives the early game on Easy', () => {
     const r = runBot(Game, 'easy', { strategy: 'defense' }, 1);
     expect(r.goldLeft).toBeGreaterThanOrEqual(0);
-    expect(r.level).toBeGreaterThanOrEqual(10);
+    expect(r.level).toBeGreaterThanOrEqual(8);
   }, 60_000);
 
   it('solo mode applies its rule set and original mode keeps map numbers', () => {
@@ -145,6 +145,29 @@ describe('Game', () => {
     const orig = new Game({ seed: 1 });
     orig.start('easy');
     expect(orig.earlyCallReward()).toBe(0);
+  });
+
+  it('damage lands when the projectile arrives, not when the tower fires', () => {
+    const g = new Game({ seed: 1 });
+    g.start('easy');
+    g.gold = 100;
+    g.lives = 99;
+    expect(g.place('oC35', 56, 30).ok).toBe(true);
+    let fired = false;
+    for (let i = 0; i < 2000 && !fired; i++) {
+      g.update(1 / 30);
+      fired = g.projectiles.length > 0;
+    }
+    expect(fired).toBe(true);
+    const p = g.projectiles[0];
+    const target = g.creeps.find((c) => c.id === p.targetId)!;
+    const hp = target.hp;
+    expect(hp).toBe(target.maxHp);
+    g.update(1 / 30);
+    if (g.projectiles.some((q) => q.id === p.id)) expect(target.hp).toBe(hp);
+    for (let i = 0; i < 120 && g.projectiles.some((q) => q.id === p.id); i++) g.update(1 / 30);
+    expect(g.projectiles.some((q) => q.id === p.id)).toBe(false);
+    expect(target.hp).toBeLessThan(hp);
   });
 });
 

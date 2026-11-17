@@ -67,7 +67,7 @@ export class Sfx {
     for (const e of game.effects) {
       if (this.seen.has(e)) continue;
       this.seen.add(e);
-      if (e.kind === 'shot') this.play(e.source ? PROJECTILES[familyOf(e.source).family] : 'arrow');
+      if (e.kind === 'shot' || e.kind === 'fire') this.play(e.source ? PROJECTILES[familyOf(e.source).family] : 'arrow');
       else if (e.kind === 'splash') this.play('splash');
       else if (e.kind === 'death') { this.play('death'); this.play('gold'); }
       else if (e.kind === 'leak') this.play('leak');

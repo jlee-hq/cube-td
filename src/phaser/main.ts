@@ -5,7 +5,7 @@ import { mountPanel } from '../ui/panel';
 import { applyDemo } from '../ui/demo';
 import { loadArt, type ArtSource } from '../art/registry';
 import { AIMS, PROJECTILES, creepScale, familyOf, terrain, type ProjectileKind } from '../art/procedural';
-import { WAVES, type TowerDef } from '../core/data';
+import { TOWERS, WAVES, type TowerDef } from '../core/data';
 import type { Creep, Effect, Game, Tower } from '../core/sim';
 
 const WP = 16;
@@ -36,6 +36,7 @@ class LaneScene extends Phaser.Scene {
   private routeKey = '';
   private towers = new Map<number, TowerView>();
   private creeps = new Map<number, CreepView>();
+  private projectiles = new Map<number, Phaser.GameObjects.Image>();
   private bolts: Bolt[] = [];
   private emitters = new Map<string, Phaser.GameObjects.Particles.ParticleEmitter>();
   private seen = new WeakSet<Effect>();
@@ -73,12 +74,26 @@ class LaneScene extends Phaser.Scene {
     this.ghostBase = this.add.image(0, 0, 'tower:oC33').setDepth(19).setAlpha(0.6).setVisible(false);
     this.ghostTurret = this.add.image(0, 0, 'turret:oC33').setDepth(19).setAlpha(0.6).setVisible(false);
 
-    const cam = this.cameras.main;
-    cam.setBounds(0, 0, g.cols * WP, g.rows * WP);
+    this.applyBounds();
     this.fitCamera(true);
     this.scale.on('resize', () => this.fitCamera(false));
     this.setupInput();
     if (import.meta.env.DEV && new URLSearchParams(location.search).has('fit')) this.toggleFit();
+  }
+
+  private zoomTo(zoom: number) {
+    this.cameras.main.setZoom(zoom);
+    this.applyBounds();
+  }
+
+  private applyBounds() {
+    const cam = this.cameras.main;
+    const g = this.ctrl.game;
+    const W = g.cols * WP;
+    const H = g.rows * WP;
+    const vw = cam.width / cam.zoom;
+    const vh = cam.height / cam.zoom;
+    cam.setBounds(Math.min(0, (W - vw) / 2), Math.min(0, (H - vh) / 2), Math.max(W, vw), Math.max(H, vh));
   }
 
   private fitCamera(reset: boolean) {
@@ -86,13 +101,14 @@ class LaneScene extends Phaser.Scene {
     const g = this.ctrl.game;
     this.minZoom = Math.min(cam.width / (g.cols * WP), cam.height / (g.rows * WP));
     if (reset) this.focusBuildArea();
-    else if (cam.zoom < this.minZoom) cam.setZoom(this.minZoom);
+    else if (cam.zoom < this.minZoom) this.zoomTo(this.minZoom);
+    else this.applyBounds();
   }
 
   private focusBuildArea() {
     const cam = this.cameras.main;
     const g = this.ctrl.game;
-    cam.setZoom(Math.max(this.minZoom, Math.min(1.25, this.minZoom * 1.9)));
+    this.zoomTo(Math.max(this.minZoom, Math.min(1.25, this.minZoom * 1.9)));
     cam.centerOn((g.cols * WP) / 2, (g.rows * WP) * 0.48);
   }
 
@@ -100,7 +116,7 @@ class LaneScene extends Phaser.Scene {
     const cam = this.cameras.main;
     const g = this.ctrl.game;
     if (cam.zoom > this.minZoom + 0.01) {
-      cam.setZoom(this.minZoom);
+      this.zoomTo(this.minZoom);
       cam.centerOn((g.cols * WP) / 2, (g.rows * WP) / 2);
     } else this.focusBuildArea();
   }
@@ -139,7 +155,7 @@ class LaneScene extends Phaser.Scene {
     this.input.on('wheel', (p: Phaser.Input.Pointer, _o: unknown, _dx: number, dy: number) => {
       const before = cam.getWorldPoint(p.x, p.y);
       const zoom = Phaser.Math.Clamp(cam.zoom * (dy > 0 ? 0.88 : 1.14), this.minZoom, MAX_ZOOM);
-      cam.setZoom(zoom);
+      this.zoomTo(zoom);
       cam.scrollX = before.x - (p.x - cam.width / 2) / zoom - cam.width / 2;
       cam.scrollY = before.y - (p.y - cam.height / 2) / zoom - cam.height / 2;
     });
@@ -163,6 +179,7 @@ class LaneScene extends Phaser.Scene {
     this.drawPath(g, dt);
     this.syncTowers(g, dt, time);
     this.syncCreeps(g, dt, time);
+    this.syncProjectiles(g);
     this.handleEffects(g);
     this.drawBolts(dt);
     this.drawOverlay(g, time);
@@ -187,6 +204,8 @@ class LaneScene extends Phaser.Scene {
     for (const v of this.creeps.values()) { v.img.destroy(); v.shadow?.destroy(); }
     this.towers.clear();
     this.creeps.clear();
+    for (const img of this.projectiles.values()) img.destroy();
+    this.projectiles.clear();
     this.bolts = [];
   }
 
@@ -337,8 +356,11 @@ class LaneScene extends Phaser.Scene {
       this.seen.add(e);
       const x1 = e.x1 * k, y1 = e.y1 * k, x2 = e.x2 * k, y2 = e.y2 * k;
       const color = hex(e.color);
-      if (e.kind === 'shot') this.fire(e, x1, y1, x2, y2, color);
-      else if (e.kind === 'splash') {
+      if (e.kind === 'shot') this.instantShot(e, x1, y1, x2, y2);
+      else if (e.kind === 'hit') {
+        this.burst('fx:spark', color, x1, y1, e.crit ? 12 : 4, e.crit ? 0.9 : 0.45);
+        if (e.crit) this.floatText(x1, y1 - 10, 'CRIT', '#ff6060');
+      } else if (e.kind === 'splash') {
         const fam = e.source ? familyOf(e.source).family : 'ground';
         const c = fam === 'fire' ? 0xff8030 : fam === 'frost' ? 0xbff0ff : color;
         this.ring(x1, y1, e.radius * k, c);
@@ -357,42 +379,45 @@ class LaneScene extends Phaser.Scene {
     }
   }
 
-  private fire(e: Effect, x1: number, y1: number, x2: number, y2: number, color: number) {
-    const fam = e.source ? familyOf(e.source).family : 'defense';
-    const kind = PROJECTILES[fam];
-    const impact = () => {
-      this.burst('fx:spark', color, x2, y2, e.crit ? 12 : 4, e.crit ? 0.9 : 0.45);
-      if (e.crit) this.floatText(x2, y2 - 10, 'CRIT', '#ff6060');
-    };
-    if (kind === 'lightning' || kind === 'beam') {
-      const pts: [number, number][] = [[x1, y1]];
-      const n = kind === 'lightning' ? 7 : 1;
-      for (let i = 1; i < n; i++) {
-        const t = i / n;
-        pts.push([x1 + (x2 - x1) * t + (Math.random() - 0.5) * 14, y1 + (y2 - y1) * t + (Math.random() - 0.5) * 14]);
-      }
-      pts.push([x2, y2]);
-      this.bolts.push({ pts, color: kind === 'beam' ? 0x60ffff : 0xa0c0ff, ttl: 0.16, max: 0.16, width: kind === 'beam' ? 3 : 2 });
-      impact();
-      return;
+  private instantShot(e: Effect, x1: number, y1: number, x2: number, y2: number) {
+    const kind = e.source ? PROJECTILES[familyOf(e.source).family] : 'arrow';
+    const pts: [number, number][] = [[x1, y1]];
+    const n = kind === 'lightning' ? 7 : 1;
+    for (let i = 1; i < n; i++) {
+      const t = i / n;
+      pts.push([x1 + (x2 - x1) * t + (Math.random() - 0.5) * 14, y1 + (y2 - y1) * t + (Math.random() - 0.5) * 14]);
     }
-    const img = this.add.image(x1, y1, `proj:${kind}`).setDepth(9).setRotation(Math.atan2(y2 - y1, x2 - x1));
-    img.setDisplaySize(WP * 1.3, WP * 1.3);
-    if (ADDITIVE.includes(kind)) img.setBlendMode(Phaser.BlendModes.ADD);
-    if (kind === 'orb') img.setTint(color);
-    const dist = Math.hypot(x2 - x1, y2 - y1);
-    const lob = kind === 'rock' || kind === 'shell';
-    const duration = Phaser.Math.Clamp((dist / (lob ? 260 : 520)) * 1000, 60, 450);
-    const base = img.scale;
-    this.tweens.addCounter({
-      from: 0, to: 1, duration,
-      onUpdate: (tw) => {
-        const t = tw.getValue() ?? 0;
-        img.setPosition(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t - (lob ? Math.sin(t * Math.PI) * dist * 0.25 : 0));
-        if (lob) img.setScale(base * (1 + Math.sin(t * Math.PI) * 0.6));
-      },
-      onComplete: () => { img.destroy(); impact(); },
-    });
+    pts.push([x2, y2]);
+    const color = kind === 'beam' ? 0x60ffff : kind === 'lightning' ? 0xa0c0ff : hex(e.color);
+    this.bolts.push({ pts, color, ttl: 0.16, max: 0.16, width: kind === 'beam' ? 3 : 2 });
+  }
+
+  private syncProjectiles(g: Game) {
+    const k = this.k;
+    const live = new Set<number>();
+    for (const p of g.projectiles) {
+      live.add(p.id);
+      const kind = PROJECTILES[familyOf(p.source).family];
+      let img = this.projectiles.get(p.id);
+      if (!img) {
+        img = this.add.image(p.x * k, p.y * k, `proj:${kind}`).setDepth(9).setDisplaySize(WP * 1.3, WP * 1.3);
+        if (ADDITIVE.includes(kind)) img.setBlendMode(Phaser.BlendModes.ADD);
+        if (kind === 'orb') img.setTint(hex(TOWERS[p.source].color));
+        img.setData('base', img.scale);
+        this.projectiles.set(p.id, img);
+      }
+      const remaining = Math.hypot(p.tx - p.x, p.ty - p.y);
+      const t = p.traveled / Math.max(1, p.traveled + remaining);
+      const lob = kind === 'rock' || kind === 'shell';
+      const arc = lob ? Math.sin(t * Math.PI) * (p.traveled + remaining) * k * 0.25 : 0;
+      img.setPosition(p.x * k, p.y * k - arc).setRotation(Math.atan2(p.ty - p.y, p.tx - p.x));
+      if (lob) img.setScale((img.getData('base') as number) * (1 + Math.sin(t * Math.PI) * 0.6));
+    }
+    for (const [id, img] of this.projectiles) {
+      if (live.has(id)) continue;
+      img.destroy();
+      this.projectiles.delete(id);
+    }
   }
 
   private drawBolts(dt: number) {

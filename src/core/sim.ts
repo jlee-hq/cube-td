@@ -1,7 +1,7 @@
 import { CELL, GRID, SOLO_WAYPOINTS, WAYPOINTS } from './lane1';
 import {
   BREAK_TIME, COPTER_COST, CREEPS_PER_WAVE, DIFFICULTIES, LIFE_COST, MAX_MOVE_SPEED,
-  RULES, SPAWN_INTERVAL, START_LIVES, TOWERS, WAVES, armorFactor, type Mode, type Rules,
+  RULES, SPAWN_INTERVAL, START_LIVES, TOWERS, WAVES, armorFactor, missileSpeed, type Mode, type Rules,
   type DifficultyDef, type DifficultyId, type Tier, type TowerDef, type WaveDef,
 } from './data';
 
@@ -41,7 +41,7 @@ export interface Tower {
 }
 
 export interface Effect {
-  kind: 'shot' | 'splash' | 'leak' | 'death';
+  kind: 'shot' | 'fire' | 'hit' | 'splash' | 'leak' | 'death';
   x1: number;
   y1: number;
   x2: number;
@@ -52,6 +52,24 @@ export interface Effect {
   maxTtl: number;
   source?: string;
   crit?: boolean;
+}
+
+export interface Projectile {
+  id: number;
+  towerId: number;
+  source: string;
+  x: number;
+  y: number;
+  sx: number;
+  sy: number;
+  tx: number;
+  ty: number;
+  targetId: number;
+  speed: number;
+  damage: number;
+  crit: boolean;
+  snare: boolean;
+  traveled: number;
 }
 
 export interface GameOptions { bugfixes?: boolean; seed?: number; mode?: Mode; rules?: Partial<Rules> }
@@ -101,6 +119,7 @@ export class Game {
   creeps: Creep[] = [];
   towers: Tower[] = [];
   effects: Effect[] = [];
+  projectiles: Projectile[] = [];
   messages: { text: string; time: number }[] = [];
   fields: Float64Array[] = [];
   version = 0;
@@ -311,6 +330,7 @@ export class Game {
     }
     for (const c of this.creeps) this.moveCreep(c, dt);
     for (const t of this.towers) this.towerAct(t, dt);
+    this.moveProjectiles(dt);
     this.creeps = this.creeps.filter((c) => c.hp > 0);
     this.tickEffects(dt);
     if (this.phase === 'wave' && this.creeps.length === 0 && this.spawned >= CREEPS_PER_WAVE) {
@@ -488,23 +508,68 @@ export class Game {
     const crit = !!def.crit && this.rng() < def.crit.chance;
     if (crit) dmg *= def.crit!.mult;
     t.aim = Math.atan2(target.y - ty, target.x - tx);
-    this.effects.push({ kind: 'shot', x1: tx, y1: ty, x2: target.x, y2: target.y, radius: 0, color: def.color, ttl: 0.12, maxTtl: 0.12, source: def.id, crit });
-    this.hit(t, target, dmg);
-    if (def.slow) { target.slowFactor = def.slow.factor; target.slowUntil = this.time + def.slow.duration; }
-    if (def.stun && this.rng() < def.stun.chance) target.stunUntil = this.time + def.stun.duration;
-    if (def.snare && this.time >= t.snareReadyAt) { target.snaredUntil = this.time + def.snare.duration; t.snareReadyAt = this.time + def.snare.cooldown; }
-    if (def.armorShred) { target.shred = def.armorShred.amount; target.shredUntil = this.time + def.armorShred.duration; }
+    const snare = !!def.snare && this.time >= t.snareReadyAt;
+    if (snare) t.snareReadyAt = this.time + def.snare!.cooldown;
+    const speed = missileSpeed(def);
+    const p: Projectile = { id: this.nextId++, towerId: t.id, source: def.id, x: tx, y: ty, sx: tx, sy: ty, tx: target.x, ty: target.y, targetId: target.id, speed, damage: dmg, crit, snare, traveled: 0 };
+    if (speed <= 0) {
+      this.effects.push({ kind: 'shot', x1: tx, y1: ty, x2: target.x, y2: target.y, radius: 0, color: def.color, ttl: 0.12, maxTtl: 0.12, source: def.id, crit });
+      this.impact(p, target);
+      return;
+    }
+    this.effects.push({ kind: 'fire', x1: tx, y1: ty, x2: target.x, y2: target.y, radius: 0, color: def.color, ttl: 0.1, maxTtl: 0.1, source: def.id, crit });
+    this.projectiles.push(p);
+  }
+
+  private moveProjectiles(dt: number) {
+    const done: Projectile[] = [];
+    for (const p of this.projectiles) {
+      const target = this.creeps.find((c) => c.id === p.targetId && c.hp > 0);
+      if (target) { p.tx = target.x; p.ty = target.y; }
+      const dx = p.tx - p.x;
+      const dy = p.ty - p.y;
+      const dist = Math.hypot(dx, dy);
+      const move = p.speed * dt;
+      if (dist <= move + 8) {
+        p.traveled += dist;
+        p.x = p.tx;
+        p.y = p.ty;
+        this.impact(p, target);
+        done.push(p);
+      } else {
+        p.x += (dx / dist) * move;
+        p.y += (dy / dist) * move;
+        p.traveled += move;
+      }
+    }
+    if (done.length) this.projectiles = this.projectiles.filter((p) => !done.includes(p));
+  }
+
+  private impact(p: Projectile, target: Creep | undefined) {
+    const def = TOWERS[p.source];
+    const t = this.towers.find((tw) => tw.id === p.towerId);
+    const dmg = p.damage;
+    if (target && target.hp > 0) {
+      this.hit(t, target, dmg);
+      if (def.slow) { target.slowFactor = def.slow.factor; target.slowUntil = this.time + def.slow.duration; }
+      if (def.stun && this.rng() < def.stun.chance) target.stunUntil = this.time + def.stun.duration;
+      if (p.snare) target.snaredUntil = this.time + def.snare!.duration;
+      if (def.armorShred) { target.shred = def.armorShred.amount; target.shredUntil = this.time + def.armorShred.duration; }
+    } else if (!def.splash) {
+      return;
+    }
+    this.effects.push({ kind: 'hit', x1: p.tx, y1: p.ty, x2: p.tx, y2: p.ty, radius: 0, color: def.color, ttl: 0.15, maxTtl: 0.15, source: def.id, crit: p.crit });
     if (def.splash) {
       const s = def.splash;
-      this.effects.push({ kind: 'splash', x1: target.x, y1: target.y, x2: target.x, y2: target.y, radius: s.small, color: def.color, ttl: 0.25, maxTtl: 0.25, source: def.id });
+      this.effects.push({ kind: 'splash', x1: p.tx, y1: p.ty, x2: p.tx, y2: p.ty, radius: s.small, color: def.color, ttl: 0.25, maxTtl: 0.25, source: def.id });
       for (const c of this.creeps) {
         if (c === target || !this.targetable(def, c)) continue;
-        const d = Math.hypot(c.x - target.x, c.y - target.y);
+        const d = Math.hypot(c.x - p.tx, c.y - p.ty);
         const f = d <= s.full ? 1 : d <= s.medium ? 0.5 : d <= s.small ? 0.25 : 0;
         if (f > 0) this.hit(t, c, dmg * f);
       }
     }
-    if (def.bounce) {
+    if (def.bounce && target) {
       const hitIds = new Set([target.id]);
       let from = target;
       let bounceDmg = dmg;
@@ -526,15 +591,15 @@ export class Game {
     }
   }
 
-  private hit(t: Tower, c: Creep, raw: number) {
+  private hit(t: Tower | undefined, c: Creep, raw: number) {
     if (c.hp <= 0) return;
     const armor = c.wave.armor - (this.time < c.shredUntil ? c.shred : 0);
     const dmg = raw * armorFactor(armor);
     c.hp -= dmg;
-    t.damage += dmg;
+    if (t) t.damage += dmg;
     if (c.hp <= 0) {
       c.hp = 0;
-      t.kills++;
+      if (t) t.kills++;
       this.kills++;
       this.gold += this.bountyFor(c.wave);
       this.effects.push({ kind: 'death', x1: c.x, y1: c.y, x2: c.x, y2: c.y, radius: 60, color: '#ffd040', ttl: 0.4, maxTtl: 0.4, source: c.wave.id });

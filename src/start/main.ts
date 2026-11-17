@@ -111,7 +111,15 @@ function draw(t: number) {
     ctx.restore();
   }
 
+  for (const p of game.projectiles) {
+    ctx.fillStyle = '#fff6d0';
+    ctx.beginPath();
+    ctx.arc(p.x * k, p.y * k, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   for (const e of game.effects) {
+    if (e.kind === 'fire' || e.kind === 'hit') continue;
     ctx.globalAlpha = Math.max(0, e.ttl / e.maxTtl);
     ctx.strokeStyle = e.color;
     ctx.lineWidth = 2;

@@ -50,3 +50,7 @@ Web remake (single lane) of the WC3 map Cube Defense 5.2. Source data was decode
 ## Send next wave
 - `Game.sendNext()` / `canSendNext()` / `earlyCallReward()`: skips the countdown/break (solo pays `earlyCallGold` per 5 s skipped; original pays 0), or once all 10 creeps of the current wave have spawned, starts the next level immediately and pays that round's bonus up front (waves overlap). Panel button + `N` key.
 - Panel (`src/ui/panel.ts`) takes the art map to render tower/creep icons; sections re-render only when their HTML changes.
+
+## Projectiles
+- Damage resolves on impact. Towers create `Game.projectiles` (homing; speed from `missileSpeed()` in `data.ts`, estimated per tower; 0 = instant hit, used by Storm and The Cube). On arrival `impact()` applies damage, slow/stun/snare/armor shred, splash and bounce. If the target died first, splash towers still land at the last position; single-target shots fizzle (overkill is wasted, like WC3).
+- Effect kinds: `fire` (launch, for sound), `hit` (impact sparks/crit), `shot` (instant line or bounce link), `splash`, `death`, `leak`. Phaser renders projectiles from `game.projectiles`, not from effects.
