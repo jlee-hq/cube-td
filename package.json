@@ -10,13 +10,17 @@
     "test": "vitest run --exclude test/balance.test.ts",
     "preview": "vite preview",
     "balance": "vitest run test/balance.test.ts --silent=false",
-    "smoke": "node scripts/smoke-start.mjs"
+    "smoke": "node scripts/smoke-start.mjs",
+    "render:sprites": "node scripts/render-sprites.mjs",
+    "render:blender": "node scripts/render-blender.mjs"
   },
   "dependencies": {
     "phaser": "4.2.1"
   },
   "devDependencies": {
     "@types/node": "22.20.5",
+    "@types/three": "0.187.0",
+    "three": "0.187.0",
     "typescript": "6.0.3",
     "vite": "8.3.5",
     "vitest": "5.0.5"

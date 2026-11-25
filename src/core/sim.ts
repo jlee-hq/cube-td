@@ -550,7 +550,7 @@ export class Game {
     let aimX = target.x;
     let aimY = target.y;
     const artillery = isArtillery(def) && speed > 0;
-    if (artillery) {
+    if (speed > 0) {
       for (let i = 0; i < 2; i++) {
         [aimX, aimY] = this.predictPosition(target, Math.hypot(aimX - tx, aimY - ty) / speed);
       }
@@ -569,7 +569,6 @@ export class Game {
     const done: Projectile[] = [];
     for (const p of this.projectiles) {
       const target = this.creeps.find((c) => c.id === p.targetId && c.hp > 0);
-      if (target) { p.tx = target.x; p.ty = target.y; }
       const dx = p.tx - p.x;
       const dy = p.ty - p.y;
       const dist = Math.hypot(dx, dy);

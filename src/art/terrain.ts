@@ -34,7 +34,8 @@ const DIRT = [146, 118, 80];
 const DIRT_DARK = [104, 82, 54];
 const DIRT_RIM = [78, 64, 42];
 
-export function terrain(src: TerrainSource, px: number): HTMLCanvasElement {
+export function terrain(src: TerrainSource, px: number, opts: { walls?: boolean } = {}): HTMLCanvasElement {
+  const drawWalls = opts.walls ?? true;
   const { cols, rows } = src;
   const W = cols * px;
   const H = rows * px;
@@ -145,6 +146,7 @@ export function terrain(src: TerrainSource, px: number): HTMLCanvasElement {
     ctx.shadowBlur = 0;
   });
 
+  if (!drawWalls) return out;
   const height = px * 0.6;
   const shadow = document.createElement('canvas');
   shadow.width = W;

@@ -15,6 +15,10 @@ const ctx = canvas.getContext('2d', { alpha: false })!;
 const sfx = getSfx();
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const art = proceduralArt();
+const isoMap = new Image();
+let isoReady = false;
+isoMap.onload = () => { isoReady = true; };
+isoMap.src = import.meta.env.BASE_URL + 'sprites/iso/map-solo.png';
 
 function newAttractGame() {
   const g = new Game({ seed: Math.floor(Math.random() * 1e9), mode: 'solo' });
@@ -64,7 +68,21 @@ function cameraAt(t: number): [number, number] {
   return [cx + Math.sin(t / 19) * game.cols * PX * 0.06, cy + Math.cos(t / 23) * game.rows * PX * 0.06];
 }
 
+function drawIso(t: number) {
+  const w = canvas.width;
+  const h = canvas.height;
+  const zoom = Math.max(w / (isoMap.width * 0.7), h / (isoMap.height * 0.7)) * (1 + Math.sin(t / 17) * 0.03);
+  const cx = isoMap.width * (0.5 + Math.sin(t / 23) * 0.06);
+  const cy = isoMap.height * (0.5 + Math.cos(t / 19) * 0.06);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#0c0e12';
+  ctx.fillRect(0, 0, w, h);
+  ctx.setTransform(zoom, 0, 0, zoom, w / 2 - cx * zoom, h / 2 - cy * zoom);
+  ctx.drawImage(isoMap, 0, 0);
+}
+
 function draw(t: number) {
+  if (isoReady) return drawIso(t);
   const k = PX / game.cell;
   const w = canvas.width;
   const h = canvas.height;

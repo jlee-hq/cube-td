@@ -63,6 +63,8 @@ function iconFactory(art?: ArtMap) {
   };
   return {
     tower: (d: TowerDef) => {
+      const iso = art?.get(`icon:${d.id}`);
+      if (iso) return make(`i:${d.id}`, (ctx, s) => { const k = Math.min(s / iso.width, s / iso.height) * 1.25; const w = iso.width * k, h = iso.height * k; ctx.drawImage(iso, (s - w) / 2, s - h + 2, w, h); });
       const base = art?.get(`tower:${d.id}`);
       if (!base) return '';
       return make(`t:${d.id}`, (ctx, s) => {
