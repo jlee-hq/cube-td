@@ -184,3 +184,49 @@ button[disabled] { cursor: default; }
 
 @media (max-height: 1000px) { .sec-log { display: none; } .wave-row:nth-child(n + 5) { display: none; } }
 @media (max-height: 820px) { .wave-row:nth-child(n + 4) { display: none; } .sound { display: none; } }
+
+#stage, #stage canvas { touch-action: none; }
+.place-bar { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 4; display: none; align-items: center; gap: 10px; background: rgba(12, 14, 18, 0.88); border: 1px solid var(--border-2); border-radius: 12px; padding: 8px 10px; white-space: nowrap; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); }
+.place-bar.show { display: flex; }
+.place-bar .btn { min-height: 44px; padding: 8px 16px; font-size: 15px; }
+.place-bar span { color: var(--muted); font-size: 12px; }
+
+@media (pointer: coarse) {
+  .stage-hint { display: none; }
+  .btn, .seg button, .tcard { min-height: 40px; }
+}
+
+@media (max-width: 900px) and (orientation: portrait) {
+  #app { flex-direction: column; padding: 0; gap: 0; height: 100dvh; }
+  #stage.fill { flex: 1; width: 100%; min-width: 0; height: auto; border-radius: 0; border: 0; }
+  #panel { width: 100%; height: auto; max-height: 44dvh; border-radius: 14px 14px 0 0; padding: 8px; gap: 6px; }
+  .sec-log, .sec-sound, .sec-upcoming .wave-row:nth-child(n + 3), .hint { display: none; }
+  .build-grid { grid-template-columns: repeat(3, 1fr); }
+  .tcard { grid-template-columns: 1fr; grid-template-rows: auto auto auto; justify-items: center; text-align: center; padding: 6px 4px; }
+  .tcard .tower-ic { grid-row: auto; }
+  .tcard .tmeta { display: none; }
+  .tname { padding-right: 0; font-size: 11px; }
+  .hud .tile { padding: 5px 6px; }
+  .tile b { font-size: 15px; }
+}
+
+@media (max-height: 560px) and (orientation: landscape) {
+  #app { padding: 0; gap: 0; height: 100dvh; }
+  #stage.fill { min-width: 0; height: 100dvh; border-radius: 0; border: 0; }
+  #panel { width: 300px; height: 100dvh; border-radius: 0; padding: 6px; gap: 5px; }
+  .sec-log, .sec-sound, .sec-upcoming, .hint { display: none; }
+  .hud { grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .tile { padding: 4px 5px; gap: 4px; }
+  .tile .ic { display: none; }
+  .tile b { font-size: 14px; }
+  .phase-card { padding: 6px 8px; gap: 4px; }
+  .phase-sub { display: none; }
+  .tcard .tmeta { display: none; }
+  .tcard { min-height: 44px; min-width: 0; padding: 4px 6px; grid-template-columns: 28px 1fr; }
+  .tcard .tower-ic { width: 28px; height: 28px; }
+  .tname { font-size: 11px; padding-right: 26px; overflow: hidden; text-overflow: ellipsis; }
+  #panel { overflow-x: hidden; }
+  .build-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .card { padding: 12px 14px; }
+  .diffs { grid-template-columns: repeat(3, 1fr); }
+}

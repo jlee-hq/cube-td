@@ -12,7 +12,8 @@
     "balance": "vitest run test/balance.test.ts --silent=false",
     "smoke": "node scripts/smoke-start.mjs",
     "render:sprites": "node scripts/render-sprites.mjs",
-    "render:blender": "node scripts/render-blender.mjs"
+    "render:blender": "node scripts/render-blender.mjs",
+    "optimize:sprites": "node scripts/optimize-sprites.mjs"
   },
   "dependencies": {
     "phaser": "4.2.1"

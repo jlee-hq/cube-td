@@ -86,6 +86,14 @@ export class Controller {
     this.changed();
   }
 
+  touchPlace(cx: number, cy: number) {
+    const def = TOWERS[this.placing!];
+    const prev = this.hover && this.origin(def, this.hover.cx, this.hover.cy);
+    const now = this.origin(def, cx, cy);
+    if (prev && prev.x === now.x && prev.y === now.y) this.pointerDown(cx, cy, 0, false);
+    else { this.pointerMove(cx, cy); this.changed(); }
+  }
+
   startPlacing(id: string) {
     this.placing = id;
     this.selectedId = 0;
@@ -108,6 +116,8 @@ export class Controller {
         g.setMode(this.mode);
         break;
       case 'build': this.startPlacing(arg!); return;
+      case 'confirm': if (this.placing && this.hover) this.pointerDown(this.hover.cx, this.hover.cy, 0, false); return;
+      case 'cancel': this.cancel(); return;
       case 'tab': this.tab = arg as Tier; break;
       case 'upgrade': if (g.upgrade(this.selectedId)) this.sfx.play('upgrade'); else this.flash('Cannot upgrade'); break;
       case 'sell': if (g.sell(this.selectedId)) this.sfx.play('sell'); this.selectedId = 0; break;

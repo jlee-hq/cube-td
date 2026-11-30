@@ -13,8 +13,9 @@ const SIN = Math.sin((55 * Math.PI) / 180);
 const HZ = Math.cos((55 * Math.PI) / 180) * Q;
 const MAX_ZOOM = 2.5;
 const BASE = import.meta.env.BASE_URL;
+const LOW = window.matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 700;
 
-interface SheetMeta { file: string; w: number; h: number; ax: number; ay: number; cols: number; rows: number; fps?: number }
+interface SheetMeta { half?: string; file: string; w: number; h: number; ax: number; ay: number; cols: number; rows: number; fps?: number }
 interface IsoManifest {
   ppu: { tower: number; creep: number; ammo: number; map: Record<string, number> };
   towers: Record<string, { base: SheetMeta; turret?: SheetMeta }>;
@@ -69,6 +70,30 @@ class IsoScene extends Phaser.Scene {
   private minZoom = 0.3;
   private drag = { active: false, moved: false, x: 0, y: 0 };
   private cursors?: Phaser.Types.Input.Keyboard.CursorKeys;
+  private pinchDist = 0;
+  private pinchMid: [number, number] = [0, 0];
+
+  private pinchActive() {
+    return this.input.pointer1.isDown && this.input.pointer2.isDown;
+  }
+
+  private pinch() {
+    const cam = this.cameras.main;
+    const a = this.input.pointer1, b = this.input.pointer2;
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    const mid: [number, number] = [(a.x + b.x) / 2, (a.y + b.y) / 2];
+    if (this.pinchDist > 0) {
+      const before = cam.getWorldPoint(mid[0], mid[1]);
+      const zoom = Phaser.Math.Clamp(cam.zoom * (d / this.pinchDist), this.minZoom, MAX_ZOOM);
+      cam.setZoom(zoom);
+      this.fit(false);
+      cam.scrollX = before.x - (mid[0] - cam.width / 2) / zoom - cam.width / 2 - (mid[0] - this.pinchMid[0]) / zoom;
+      cam.scrollY = before.y - (mid[1] - cam.height / 2) / zoom - cam.height / 2 - (mid[1] - this.pinchMid[1]) / zoom;
+    }
+    this.pinchDist = d;
+    this.pinchMid = mid;
+    this.drag.moved = true;
+  }
 
   constructor(art: Map<string, ArtSource>, ctrl: Controller) {
     super('iso');
@@ -85,7 +110,7 @@ class IsoScene extends Phaser.Scene {
       for (const [id, t] of Object.entries(m.towers)) { sheet(`iso-tower:${id}`, t.base); if (t.turret) sheet(`iso-turret:${id}`, t.turret); }
       for (const [k, c] of Object.entries(m.creeps)) sheet(`iso-creep:${k}`, c);
       for (const [k, a] of Object.entries(m.ammo)) sheet(`iso-ammo:${k}`, a);
-      for (const [k, mp] of Object.entries(m.maps)) this.load.image(`iso-map:${k}`, `${BASE}sprites/iso/${mp.file}`);
+      for (const [k, mp] of Object.entries(m.maps)) this.load.image(`iso-map:${k}`, `${BASE}sprites/iso/${LOW && mp.half ? mp.half : mp.file}`);
     });
   }
 
@@ -124,11 +149,12 @@ class IsoScene extends Phaser.Scene {
     if (key === this.routeKey) return;
     this.routeKey = key;
     const meta = this.iso.maps[g.mode];
-    const s = Q / this.iso.ppu.map[g.mode];
-    this.mapW = meta.w * s;
-    this.mapH = meta.h * s;
-    this.ox = meta.ax * s;
-    this.oy = meta.ay * s;
+    const s = (Q / this.iso.ppu.map[g.mode]) * (LOW && meta.half ? 2 : 1);
+    const k = Q / this.iso.ppu.map[g.mode];
+    this.mapW = meta.w * k;
+    this.mapH = meta.h * k;
+    this.ox = meta.ax * k;
+    this.oy = meta.ay * k;
     this.mapImg.setTexture(`iso-map:${g.mode}`).setOrigin(0, 0).setPosition(0, 0).setScale(s);
     const wps = g.waypoints;
     [wps[0], wps[wps.length - 1]].forEach((r, i) => {
@@ -159,13 +185,16 @@ class IsoScene extends Phaser.Scene {
     this.input.mouse?.disableContextMenu();
     this.cursors = this.input.keyboard?.createCursorKeys();
     this.input.keyboard?.on('keydown-F', () => this.fit(true));
+    this.input.addPointer(1);
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      if (this.pinchActive()) { this.drag.moved = true; return; }
       if (p.rightButtonDown()) { const { cx, cy } = this.cellAtScreen(p.x, p.y); this.ctrl.pointerDown(cx, cy, 2, false); return; }
       this.drag = { active: true, moved: false, x: p.x, y: p.y };
     });
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
+      if (this.pinchActive()) { this.pinch(); return; }
       const { cx, cy } = this.cellAtScreen(p.x, p.y);
-      this.ctrl.pointerMove(cx, cy);
+      if (!p.wasTouch || this.ctrl.placing) this.ctrl.pointerMove(cx, cy);
       if (!this.drag.active || !p.isDown) return;
       if (!this.drag.moved && Math.hypot(p.x - this.drag.x, p.y - this.drag.y) > 6 && (!this.ctrl.placing || p.middleButtonDown())) this.drag.moved = true;
       if (this.drag.moved) {
@@ -174,9 +203,14 @@ class IsoScene extends Phaser.Scene {
       }
     });
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => {
+      this.pinchDist = 0;
       if (this.drag.active && !this.drag.moved && p.button === 0) {
         const { cx, cy } = this.cellAtScreen(p.x, p.y);
-        this.ctrl.pointerDown(cx, cy, 0, (p.event as MouseEvent).shiftKey);
+        if (p.wasTouch && this.ctrl.placing) this.ctrl.touchPlace(cx, cy);
+        else this.ctrl.pointerDown(cx, cy, 0, (p.event as MouseEvent).shiftKey);
+      } else if (p.wasTouch && this.ctrl.placing && this.drag.active) {
+        const { cx, cy } = this.cellAtScreen(p.x, p.y);
+        this.ctrl.pointerMove(cx, cy);
       }
       this.drag.active = false;
     });
@@ -543,7 +577,7 @@ class IsoScene extends Phaser.Scene {
   }
 
   private burst(texture: string, tint: number, x: number, y: number, count: number) {
-    this.emitter(texture, tint).explode(count, x, y);
+    this.emitter(texture, tint).explode(LOW ? Math.ceil(count / 2) : count, x, y);
   }
 
   private ring(x: number, y: number, radius: number, tint: number) {

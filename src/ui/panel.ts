@@ -234,6 +234,12 @@ export function mountPanel(ctrl: Controller, panel: HTMLElement, overlay: HTMLEl
   const banner = document.createElement('div');
   banner.className = 'banner';
   stage.appendChild(banner);
+  const placeBar = document.createElement('div');
+  placeBar.className = 'place-bar';
+  placeBar.innerHTML = '<button class="btn danger" data-action="cancel">✕ Cancel</button><span>Tap to preview, tap again to place</span><button class="btn primary" data-action="confirm">✓ Place</button>';
+  placeBar.addEventListener('pointerdown', handler);
+  stage.appendChild(placeBar);
+  const coarse = window.matchMedia('(pointer: coarse)');
   let bannerKey = '';
   const showBanner = (html: string, air: boolean) => {
     banner.innerHTML = html;
@@ -252,6 +258,7 @@ export function mountPanel(ctrl: Controller, panel: HTMLElement, overlay: HTMLEl
       if (html !== slot.html) { slot.html = html; slot.el.innerHTML = html; }
     }
     syncMute();
+    placeBar.classList.toggle('show', !!ctrl.placing && coarse.matches);
 
     const key = `${g.phase}:${g.level}`;
     if (key !== bannerKey) {

@@ -163,7 +163,7 @@
  "towers": {
   "oC33": {
    "base": {
-    "file": "tower-oC33.png",
+    "file": "tower-oC33.webp",
     "w": 231,
     "h": 260,
     "ax": 83.19999694824219,
@@ -172,7 +172,7 @@
     "rows": 1
    },
    "turret": {
-    "file": "turret-oC33.png",
+    "file": "turret-oC33.webp",
     "w": 231,
     "h": 260,
     "ax": 83.19999694824219,
@@ -183,7 +183,7 @@
   },
   "oC36": {
    "base": {
-    "file": "tower-oC36.png",
+    "file": "tower-oC36.webp",
     "w": 231,
     "h": 260,
     "ax": 83.19999694824219,
@@ -192,7 +192,7 @@
     "rows": 1
    },
    "turret": {
-    "file": "turret-oC36.png",
+    "file": "turret-oC36.webp",
     "w": 231,
     "h": 260,
     "ax": 83.19999694824219,
@@ -203,7 +203,7 @@
   },
   "oC08": {
    "base": {
-    "file": "tower-oC08.png",
+    "file": "tower-oC08.webp",
     "w": 231,
     "h": 296,
     "ax": 83.19999694824219,
@@ -212,7 +212,7 @@
     "rows": 1
    },
    "turret": {
-    "file": "turret-oC08.png",
+    "file": "turret-oC08.webp",
     "w": 231,
     "h": 296,
     "ax": 83.19999694824219,
@@ -223,7 +223,7 @@
   },
   "oC39": {
    "base": {
-    "file": "tower-oC39.png",
+    "file": "tower-oC39.webp",
     "w": 231,
     "h": 296,
     "ax": 83.19999694824219,
@@ -232,7 +232,7 @@
     "rows": 1
    },
    "turret": {
-    "file": "turret-oC39.png",
+    "file": "turret-oC39.webp",
     "w": 231,
     "h": 296,
     "ax": 83.19999694824219,
@@ -243,7 +243,7 @@
   },
   "oC01": {
    "base": {
-    "file": "tower-oC01.png",
+    "file": "tower-oC01.webp",
     "w": 231,
     "h": 332,
     "ax": 83.19999694824219,
@@ -252,7 +252,7 @@
     "rows": 1
    },
    "turret": {
-    "file": "turret-oC01.png",
+    "file": "turret-oC01.webp",
     "w": 231,
     "h": 332,
     "ax": 83.19999694824219,
@@ -263,7 +263,7 @@
   },
   "oC35": {
    "base": {
-    "file": "tower-oC35.png",
+    "file": "tower-oC35.webp",
     "w": 231,
     "h": 267,
     "ax": 83.19999694824219,
@@ -272,7 +272,7 @@
     "rows": 1
    },
    "turret": {
-    "file": "turret-oC35.png",
+    "file": "turret-oC35.webp",
     "w": 231,
     "h": 267,
     "ax": 83.19999694824219,
@@ -283,7 +283,7 @@
   },
   "oC34": {
    "base": {
-    "file": "tower-oC34.png",
+    "file": "tower-oC34.webp",
     "w": 231,
     "h": 267,
     "ax": 83.19999694824219,
@@ -292,7 +292,7 @@
     "rows": 1
    },
    "turret": {
-    "file": "turret-oC34.png",
+    "file": "turret-oC34.webp",
     "w": 231,
     "h": 267,
     "ax": 83.19999694824219,
@@ -303,7 +303,7 @@
   },
   "oC07": {
    "base": {
-    "file": "tower-oC07.png",
+    "file": "tower-oC07.webp",
     "w": 231,
     "h": 313,
     "ax": 83.19999694824219,
@@ -312,7 +312,7 @@
     "rows": 1
    },
    "turret": {
-    "file": "turret-oC07.png",
+    "file": "turret-oC07.webp",
     "w": 231,
     "h": 313,
     "ax": 83.19999694824219,
@@ -323,7 +323,7 @@
   },
   "oC38": {
    "base": {
-    "file": "tower-oC38.png",
+    "file": "tower-oC38.webp",
     "w": 231,
     "h": 313,
     "ax": 83.19999694824219,
@@ -332,7 +332,7 @@
     "rows": 1
    },
    "turret": {
-    "file": "turret-oC38.png",
+    "file": "turret-oC38.webp",
     "w": 231,
     "h": 313,
     "ax": 83.19999694824219,
@@ -343,7 +343,7 @@
   },
   "hC44": {
    "base": {
-    "file": "tower-hC44.png",
+    "file": "tower-hC44.webp",
     "w": 231,
     "h": 356,
     "ax": 83.19999694824219,
@@ -352,7 +352,7 @@
     "rows": 1
    },
    "turret": {
-    "file": "turret-hC44.png",
+    "file": "turret-hC44.webp",
     "w": 231,
     "h": 356,
     "ax": 83.19999694824219,
@@ -363,7 +363,7 @@
   },
   "oC40": {
    "base": {
-    "file": "tower-oC40.png",
+    "file": "tower-oC40.webp",
     "w": 231,
     "h": 260,
     "ax": 83.19999694824219,
@@ -372,7 +372,7 @@
     "rows": 1
    },
    "turret": {
-    "file": "turret-oC40.png",
+    "file": "turret-oC40.webp",
     "w": 231,
     "h": 260,
     "ax": 83.19999694824219,
@@ -383,7 +383,7 @@
   },
   "hC42": {
    "base": {
-    "file": "tower-hC42.png",
+    "file": "tower-hC42.webp",
     "w": 231,
     "h": 296,
     "ax": 83.19999694824219,
@@ -392,7 +392,7 @@
     "rows": 1
    },
    "turret": {
-    "file": "turret-hC42.png",
+    "file": "turret-hC42.webp",
     "w": 231,
     "h": 296,
     "ax": 83.19999694824219,
@@ -403,7 +403,7 @@
   },
   "oC41": {
    "base": {
-    "file": "tower-oC41.png",
+    "file": "tower-oC41.webp",
     "w": 231,
     "h": 296,
     "ax": 83.19999694824219,
@@ -412,7 +412,7 @@
     "rows": 1
    },
    "turret": {
-    "file": "turret-oC41.png",
+    "file": "turret-oC41.webp",
     "w": 231,
     "h": 296,
     "ax": 83.19999694824219,
@@ -423,7 +423,7 @@
   },
   "oC48": {
    "base": {
-    "file": "tower-oC48.png",
+    "file": "tower-oC48.webp",
     "w": 231,
     "h": 260,
     "ax": 83.19999694824219,
@@ -432,7 +432,7 @@
     "rows": 1
    },
    "turret": {
-    "file": "turret-oC48.png",
+    "file": "turret-oC48.webp",
     "w": 231,
     "h": 260,
     "ax": 83.19999694824219,
@@ -443,7 +443,7 @@
   },
   "oC45": {
    "base": {
-    "file": "tower-oC45.png",
+    "file": "tower-oC45.webp",
     "w": 231,
     "h": 282,
     "ax": 83.19999694824219,
@@ -454,7 +454,7 @@
   },
   "hC09": {
    "base": {
-    "file": "tower-hC09.png",
+    "file": "tower-hC09.webp",
     "w": 295,
     "h": 304,
     "ax": 115.19999694824219,
@@ -465,7 +465,7 @@
   },
   "h000": {
    "base": {
-    "file": "tower-h000.png",
+    "file": "tower-h000.webp",
     "w": 231,
     "h": 282,
     "ax": 83.19999694824219,
@@ -476,7 +476,7 @@
   },
   "h001": {
    "base": {
-    "file": "tower-h001.png",
+    "file": "tower-h001.webp",
     "w": 231,
     "h": 282,
     "ax": 83.19999694824219,
@@ -487,7 +487,7 @@
   },
   "h003": {
    "base": {
-    "file": "tower-h003.png",
+    "file": "tower-h003.webp",
     "w": 231,
     "h": 282,
     "ax": 83.19999694824219,
@@ -498,7 +498,7 @@
   },
   "h002": {
    "base": {
-    "file": "tower-h002.png",
+    "file": "tower-h002.webp",
     "w": 231,
     "h": 282,
     "ax": 83.19999694824219,
@@ -509,7 +509,7 @@
   },
   "h004": {
    "base": {
-    "file": "tower-h004.png",
+    "file": "tower-h004.webp",
     "w": 231,
     "h": 328,
     "ax": 83.19999694824219,
@@ -520,7 +520,7 @@
   },
   "h005": {
    "base": {
-    "file": "tower-h005.png",
+    "file": "tower-h005.webp",
     "w": 231,
     "h": 328,
     "ax": 83.19999694824219,
@@ -531,7 +531,7 @@
   },
   "h006": {
    "base": {
-    "file": "tower-h006.png",
+    "file": "tower-h006.webp",
     "w": 231,
     "h": 328,
     "ax": 83.19999694824219,
@@ -542,7 +542,7 @@
   },
   "h007": {
    "base": {
-    "file": "tower-h007.png",
+    "file": "tower-h007.webp",
     "w": 231,
     "h": 328,
     "ax": 83.19999694824219,
@@ -553,7 +553,7 @@
   },
   "e000": {
    "base": {
-    "file": "tower-e000.png",
+    "file": "tower-e000.webp",
     "w": 231,
     "h": 296,
     "ax": 83.19999694824219,
@@ -562,7 +562,7 @@
     "rows": 1
    },
    "turret": {
-    "file": "turret-e000.png",
+    "file": "turret-e000.webp",
     "w": 231,
     "h": 296,
     "ax": 83.19999694824219,
@@ -573,7 +573,7 @@
   },
   "oC43": {
    "base": {
-    "file": "tower-oC43.png",
+    "file": "tower-oC43.webp",
     "w": 231,
     "h": 313,
     "ax": 83.19999694824219,
@@ -582,7 +582,7 @@
     "rows": 1
    },
    "turret": {
-    "file": "turret-oC43.png",
+    "file": "turret-oC43.webp",
     "w": 231,
     "h": 313,
     "ax": 83.19999694824219,
@@ -593,7 +593,7 @@
   },
   "oC47": {
    "base": {
-    "file": "tower-oC47.png",
+    "file": "tower-oC47.webp",
     "w": 231,
     "h": 339,
     "ax": 83.19999694824219,
@@ -604,7 +604,7 @@
   },
   "oC02": {
    "base": {
-    "file": "tower-oC02.png",
+    "file": "tower-oC02.webp",
     "w": 231,
     "h": 328,
     "ax": 83.19999694824219,
@@ -615,7 +615,7 @@
   },
   "oC46": {
    "base": {
-    "file": "tower-oC46.png",
+    "file": "tower-oC46.webp",
     "w": 231,
     "h": 282,
     "ax": 83.19999694824219,
@@ -626,7 +626,7 @@
   },
   "oC03": {
    "base": {
-    "file": "tower-oC03.png",
+    "file": "tower-oC03.webp",
     "w": 295,
     "h": 450,
     "ax": 115.19999694824219,
@@ -635,7 +635,7 @@
     "rows": 1
    },
    "turret": {
-    "file": "turret-oC03.png",
+    "file": "turret-oC03.webp",
     "w": 295,
     "h": 450,
     "ax": 115.19999694824219,
@@ -646,7 +646,7 @@
   },
   "oC49": {
    "base": {
-    "file": "tower-oC49.png",
+    "file": "tower-oC49.webp",
     "w": 359,
     "h": 582,
     "ax": 147.1999969482422,
@@ -658,7 +658,7 @@
  },
  "creeps": {
   "skeleton": {
-   "file": "creep-skeleton.png",
+   "file": "creep-skeleton.webp",
    "w": 89,
    "h": 85,
    "ax": 25.13231658935547,
@@ -668,7 +668,7 @@
    "fps": 8
   },
   "slime": {
-   "file": "creep-slime.png",
+   "file": "creep-slime.webp",
    "w": 128,
    "h": 105,
    "ax": 44.708683013916016,
@@ -678,7 +678,7 @@
    "fps": 9.600000228881841
   },
   "bat": {
-   "file": "creep-bat.png",
+   "file": "creep-bat.webp",
    "w": 52,
    "h": 36,
    "ax": 6.45734977722168,
@@ -688,7 +688,7 @@
    "fps": 6.4
   },
   "dragon": {
-   "file": "creep-dragon.png",
+   "file": "creep-dragon.webp",
    "w": 52,
    "h": 36,
    "ax": 6.477455139160156,
@@ -698,7 +698,7 @@
    "fps": 4.800000114440921
   },
   "ufo": {
-   "file": "creep-ufo.png",
+   "file": "creep-ufo.webp",
    "w": 111,
    "h": 105,
    "ax": 35.84000015258789,
@@ -708,7 +708,7 @@
    "fps": 0
   },
   "ufoB": {
-   "file": "creep-ufoB.png",
+   "file": "creep-ufoB.webp",
    "w": 111,
    "h": 94,
    "ax": 35.96796798706055,
@@ -720,7 +720,7 @@
  },
  "ammo": {
   "weapon-ammo-arrow": {
-   "file": "weapon-ammo-arrow.png",
+   "file": "weapon-ammo-arrow.webp",
    "w": 58,
    "h": 80,
    "ax": 28.52735996246338,
@@ -729,7 +729,7 @@
    "rows": 1
   },
   "weapon-ammo-boulder": {
-   "file": "weapon-ammo-boulder.png",
+   "file": "weapon-ammo-boulder.webp",
    "w": 27,
    "h": 37,
    "ax": 13.151999473571777,
@@ -738,7 +738,7 @@
    "rows": 1
   },
   "weapon-ammo-cannonball": {
-   "file": "weapon-ammo-cannonball.png",
+   "file": "weapon-ammo-cannonball.webp",
    "w": 24,
    "h": 33,
    "ax": 11.808000326156616,
@@ -747,7 +747,7 @@
    "rows": 1
   },
   "weapon-ammo-bullet": {
-   "file": "weapon-ammo-bullet.png",
+   "file": "weapon-ammo-bullet.webp",
    "w": 25,
    "h": 35,
    "ax": 12.480002403259277,
@@ -758,18 +758,20 @@
  },
  "maps": {
   "solo": {
-   "file": "map-solo.png",
+   "file": "map-solo.webp",
    "w": 2016,
    "h": 1220,
    "ax": 0,
-   "ay": 40.26506853103638
+   "ay": 40.26506853103638,
+   "half": "map-solo@half.webp"
   },
   "original": {
-   "file": "map-original.png",
+   "file": "map-original.webp",
    "w": 1824,
    "h": 1513,
    "ax": 0,
-   "ay": 17.895586013793945
+   "ay": 17.895586013793945,
+   "half": "map-original@half.webp"
   }
  }
 }

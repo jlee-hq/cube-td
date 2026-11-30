@@ -18,7 +18,7 @@ const art = proceduralArt();
 const isoMap = new Image();
 let isoReady = false;
 isoMap.onload = () => { isoReady = true; };
-isoMap.src = import.meta.env.BASE_URL + 'sprites/iso/map-solo.png';
+isoMap.src = import.meta.env.BASE_URL + (window.matchMedia('(pointer: coarse)').matches ? 'sprites/iso/map-solo@half.webp' : 'sprites/iso/map-solo.webp');
 
 function newAttractGame() {
   const g = new Game({ seed: Math.floor(Math.random() * 1e9), mode: 'solo' });

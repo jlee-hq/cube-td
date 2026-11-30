@@ -3,6 +3,9 @@
 Web remake (single lane) of the WC3 map Cube Defense 5.2. Source data was decoded from the .w3x
 (war3map.j, .w3u, .w3r, .wpm) into `src/core/data.ts` and `src/core/lane1.ts`.
 
+## Location
+- Lives in the ai-claude Dropbox vault (`cube-td/`). `node_modules` is excluded from Dropbox sync via the `com.dropbox.ignored` stream; after a fresh clone or delete, recreate the folder and run `Set-Content -Path node_modules -Stream com.dropbox.ignored -Value 1` (PowerShell) before `npm ci`. Keep `dist/` and render logs out of the vault.
+
 ## Layout
 - `src/core/` - framework-agnostic game: `data.ts` (waves, towers, difficulties), `lane1.ts` (114x114 grid at 64 WC3 units/cell, waypoints), `sim.ts` (Game class: pathing, spawning, combat, economy).
 - `src/ui/` - shared DOM panel, input controller, theme/terrain drawing.
@@ -64,3 +67,4 @@ Web remake (single lane) of the WC3 map Cube Defense 5.2. Source data was decode
 - Chrome's CLI `--screenshot` often captures the Phaser canvas blank; use a DevTools capture (see scripts/smoke-start.mjs pattern) instead.
 - Blender 5.2.3 LTS (portable) is installed at `D:\Users\joslee\tools\blender-5.2.3-windows-x64\blender.exe` (not on PATH). Run headless with `blender.exe -b -P script.py`. The current sprite pipeline still uses three.js; Blender is available for a higher-quality render pass.
 - Blender pipeline (`npm run render:blender`, needs the dev server running): `scripts/render-blender.mjs` exports a scene spec via `exportSpec()` in render.ts, then `scripts/blender_render.py` renders with Cycles (shadow catcher, soft sun, denoise) into the same sheet format and merges `iso.json`. Full run ~18 min (2px Freestyle outlines, rim light, AgX Punchy grading, and `stylize()` per material: AO-darkened creases + 1.15 saturation; ground excluded; creeps skip AO and outlines and get a 1.45x brighter base colour); `ONLY=tower|creep|ammo|map` and `FILTER=<tower ids>` limit it. SHIPPED: all sheets (towers, creeps, ammo, maps) come from Blender. Quaternius FBX materials import with Alpha 0 (invisible); `import_fbx()` forces Alpha 1. Kenney GLBs contain every face twice (one copy inward-facing), which blacks out Cycles shading; `fix_normals()` deletes the duplicates. Note `render:sprites` overwrites all sheets with the three.js versions.
+- After any `render:sprites` / `render:blender` run, run `npm run optimize:sprites` (dev server up): converts sheets to WebP (~10x smaller), writes `@half` map variants, deletes the PNGs and updates `iso.json`. Phones/touch devices (`LOW` in phaser/main.ts) load half-size maps and emit half the particles.
