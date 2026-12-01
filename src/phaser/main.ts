@@ -168,7 +168,9 @@ class IsoScene extends Phaser.Scene {
   private fit(reset: boolean) {
     const cam = this.cameras.main;
     this.minZoom = Math.min(cam.width / this.mapW, cam.height / this.mapH) * 0.98;
-    if (reset || cam.zoom < this.minZoom) cam.setZoom(this.minZoom);
+    const cover = Math.min(Math.max(cam.width / this.mapW, cam.height / this.mapH), this.minZoom * 2);
+    if (reset) cam.setZoom(LOW ? Math.max(this.minZoom, cover) : this.minZoom);
+    else if (cam.zoom < this.minZoom) cam.setZoom(this.minZoom);
     const vw = cam.width / cam.zoom;
     const vh = cam.height / cam.zoom;
     cam.setBounds(Math.min(0, (this.mapW - vw) / 2), Math.min(0, (this.mapH - vh) / 2), Math.max(this.mapW, vw), Math.max(this.mapH, vh));

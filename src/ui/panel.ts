@@ -218,6 +218,22 @@ export function mountPanel(ctrl: Controller, panel: HTMLElement, overlay: HTMLEl
     panel.appendChild(el);
     els.set(key, { el, html: '' });
   }
+  const hudEl = els.get('hud')!.el;
+  const topbar = document.createElement('div');
+  topbar.className = 'topbar';
+  const mobile = window.matchMedia('(max-width: 900px) and (orientation: portrait), (max-height: 560px) and (orientation: landscape)');
+  const placeHud = () => {
+    const stageEl = overlay.parentElement!;
+    if (mobile.matches) {
+      if (!topbar.isConnected) stageEl.parentElement!.insertBefore(topbar, stageEl);
+      topbar.appendChild(hudEl);
+    } else {
+      panel.insertBefore(hudEl, panel.firstChild);
+      topbar.remove();
+    }
+  };
+  placeHud();
+  mobile.addEventListener('change', placeHud);
   const sound = els.get('sound')!.el;
   sound.innerHTML = `<div class="sound"><button class="btn icon" data-sound="mute" title="Mute [M]"></button><input type="range" min="0" max="1" step="0.05" value="${ctrl.sfx.volume}" aria-label="Volume"></div>`;
   const muteBtn = sound.querySelector<HTMLButtonElement>('[data-sound="mute"]')!;
