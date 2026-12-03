@@ -29,7 +29,7 @@ Web remake (single lane) of the WC3 map Cube Defense 5.2. Source data was decode
 - All art is procedural by default: `src/art/procedural.ts` (tower bases + turrets per family/tier, 30 creeps, projectiles, portals, fx, terrain).
 - To swap in real art, drop PNGs in `public/sprites/` and map keys in `public/sprites/manifest.json`, e.g. `{ "creep:hC26": "creeps/noob.png", "tower:oC33": "towers/dilapidated.png", "turret:oC33": "turrets/dilapidated.png" }`.
   Keys: `tower:<id>`, `turret:<id>` (drawn pointing right, rotated to aim), `creep:<waveId>` (facing right), `proj:<arrow|rock|bolt|shard|orb|fireball|bullet|shell>`, `portal:spawn|exit`, `fx:dot|spark|ring|shadow`. Images are scaled to the procedural size.
-- `http://localhost:5199/dev/sheet.html` renders every sprite for review (dev only).
+- `http://localhost:5199/dev/sheet.html` renders the old procedural sprites (dev only). `http://localhost:5199/dev/creeps.html` is the creep sheet for the shipped painted art: all 30 levels animated with their in-game tint and scale, HP/armor/speed/bounty per difficulty (from `Game`, so it reflects `RULES`), plus every model's full direction x frame sheet.
 - Tower layout for the start-page backdrop and `?demo` lives in `src/core/showcase.ts` (solo-map coordinates).
 - Dev-only URL flags: `?demo` (prebuilt board, level 15 mid-wave), `?demo=walk` (few towers, 99 lives), `&fit` (Phaser: start zoomed out).
 - Headless check: `chrome --headless=new --use-angle=swiftshader --enable-unsafe-swiftshader --timeout=9000 --window-size=1500,950 --screenshot=out.png "http://localhost:5199/phaser.html?demo"`. Very large windows render black under swiftshader; that is a headless limitation.

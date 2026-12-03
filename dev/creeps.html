@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Cube Defense - creep sheet</title>
+<style>
+  body { margin: 0; padding: 20px; background: #141821; color: #e8ecf4; font: 13px/1.35 system-ui, sans-serif; }
+  h1 { margin: 0 0 4px; font-size: 20px; }
+  h2 { margin: 26px 0 10px; font-size: 15px; color: #aab4c8; }
+  .bar { display: flex; gap: 8px; align-items: center; margin: 10px 0 4px; color: #aab4c8; }
+  .bar button { background: #222a38; color: #e8ecf4; border: 1px solid #364055; border-radius: 8px; padding: 5px 10px; cursor: pointer; }
+  .bar button.on { border-color: #4fd3e3; background: #1c3640; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .card { background: #1c2230; border: 1px solid #2c3546; border-radius: 12px; padding: 8px 10px 10px; }
+  .card canvas { display: block; width: 100%; height: 120px; background: radial-gradient(ellipse at 50% 80%, #5d8a3e 0%, #3f6a2c 60%, #2f5222 100%); border-radius: 8px; }
+  .lvl { color: #8a94a8; font-size: 11px; }
+  .name { font-weight: 700; margin: 4px 0 2px; }
+  .air { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 6px; background: #24486a; color: #9fd4ff; font-size: 10px; font-weight: 700; vertical-align: 1px; }
+  .boss { background: #5a2440; color: #ffb0d0; }
+  .stats { display: grid; grid-template-columns: auto 1fr; gap: 0 8px; color: #aab4c8; font-size: 11px; }
+  .stats b { color: #e8ecf4; font-weight: 600; text-align: right; }
+  .models { display: grid; gap: 10px; }
+  .model { background: #1c2230; border: 1px solid #2c3546; border-radius: 12px; padding: 8px 10px; }
+  .model canvas { display: block; max-width: 100%; background: #3f6a2c; border-radius: 8px; }
+</style>
+</head>
+<body>
+<h1>Creep sheet</h1>
+<div class="muted">All 30 levels as they appear in game (painted sheet, per-wave tint and scale), with stats for the selected difficulty.</div>
+<div class="bar" id="diffs"></div>
+<div class="grid" id="waves"></div>
+<h2>Models: 8 directions x walk frames</h2>
+<div class="models" id="models"></div>
+<script type="module">
+import { DIFFICULTIES, WAVES } from '/src/core/data.ts';
+import { Game } from '/src/core/sim.ts';
+
+const iso = await (await fetch('/sprites/iso/iso.json')).json();
+const load = (f) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = `/sprites/iso/${f}`; });
+const sheets = Object.fromEntries(await Promise.all(Object.entries(iso.creeps).map(async ([k, m]) => [k, await load(m.file)])));
+const fmt = (n) => n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e4 ? `${Math.round(n / 1e3)}k` : String(n);
+
+// Multiply-tint one frame, like Phaser's MULTIPLY tint mode.
+const frame = (model, dir, col, tint) => {
+  const m = iso.creeps[model];
+  const c = document.createElement('canvas'); c.width = m.w; c.height = m.h;
+  const x = c.getContext('2d');
+  x.drawImage(sheets[model], col * m.w, dir * m.h, m.w, m.h, 0, 0, m.w, m.h);
+  if (tint && tint.toLowerCase() !== '#ffffff') {
+    x.globalCompositeOperation = 'multiply'; x.fillStyle = tint; x.fillRect(0, 0, m.w, m.h);
+    x.globalCompositeOperation = 'destination-in'; x.drawImage(sheets[model], col * m.w, dir * m.h, m.w, m.h, 0, 0, m.w, m.h);
+  }
+  return c;
+};
+
+const cards = [];
+const grid = document.getElementById('waves');
+let diff = 'easy';
+const render = () => {
+  const g = new Game({ seed: 1 });
+  g.start(diff);
+  grid.innerHTML = '';
+  cards.length = 0;
+  WAVES.forEach((w, i) => {
+    const look = iso.creepLook[w.id];
+    const boss = i === WAVES.length - 1;
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.innerHTML = `<canvas width="240" height="190"></canvas>
+      <div class="lvl">Level ${i + 1}</div>
+      <div class="name">${w.name}${w.air ? '<span class="air">AIR</span>' : ''}${boss ? '<span class="air boss">BOSS</span>' : ''}</div>
+      <div class="stats"><span>HP</span><b>${fmt(g.creepHpFor(w))}</b><span>Armor</span><b>${g.armorFor(w)}</b><span>Speed</span><b>${Math.round(w.speed * g.difficulty.speedMul)}</b><span>Bounty</span><b>${g.bountyFor(w)}g</b><span>Model</span><b>${look.model}</b></div>`;
+    grid.appendChild(el);
+    cards.push({ cv: el.querySelector('canvas'), look, phase: Math.random() * 8 });
+  });
+};
+
+const bar = document.getElementById('diffs');
+bar.innerHTML = 'Difficulty: ' + DIFFICULTIES.map((d) => `<button data-d="${d.id}" class="${d.id === diff ? 'on' : ''}">${d.name}</button>`).join('');
+bar.addEventListener('click', (e) => { const d = e.target.dataset?.d; if (!d) return; diff = d; bar.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.d === d)); render(); });
+render();
+
+const models = document.getElementById('models');
+for (const [k, m] of Object.entries(iso.creeps)) {
+  const el = document.createElement('div');
+  el.className = 'model';
+  el.innerHTML = `<div class="name">${k} <span class="lvl">${m.rows} directions x ${m.cols} frame${m.cols > 1 ? 's' : ''}</span></div>`;
+  const c = document.createElement('canvas'); c.width = m.cols * m.w; c.height = m.rows * m.h;
+  c.getContext('2d').drawImage(sheets[k], 0, 0);
+  el.appendChild(c);
+  models.appendChild(el);
+}
+
+const loop = (t) => {
+  for (const { cv, look, phase } of cards) {
+    const m = iso.creeps[look.model];
+    const col = m.cols > 1 ? Math.floor((t / 1000) * (m.fps || 8) + phase) % m.cols : 0;
+    const x = cv.getContext('2d');
+    x.clearRect(0, 0, cv.width, cv.height);
+    const s = 1.55 * look.scale;
+    const f = frame(look.model, 2, col, look.tint);
+    x.drawImage(f, cv.width / 2 - m.ax * s, cv.height * 0.8 - m.ay * s, m.w * s, m.h * s);
+  }
+  requestAnimationFrame(loop);
+};
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
