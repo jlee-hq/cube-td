@@ -19,6 +19,8 @@ export interface Creep {
   speed: number;
   air: boolean;
   wp: number;
+  /** Cell the creep is walking to (-1 = choose on the next step). */
+  tgt: number;
   slowFactor: number;
   slowUntil: number;
   stunUntil: number;
@@ -407,68 +409,61 @@ export class Game {
     const hp = this.creepHpFor(wave);
     this.creeps.push({
       id: this.nextId++, wave,
-      x: r.x + r.w / 2 + (this.rng() - 0.5) * r.w * 0.5,
-      y: r.y + r.h / 2 + (this.rng() - 0.5) * r.h * 0.5,
+      x: r.x + r.w / 2,
+      y: r.y + r.h / 2,
       hp, maxHp: this.bugfixes ? hp : Math.max(hp, wave.maxHp),
       speed: Math.min(MAX_MOVE_SPEED, wave.speed * this.difficulty.speedMul),
-      air: wave.air, wp: 1, slowFactor: 1, slowUntil: 0, stunUntil: 0, snaredUntil: 0, shred: 0, shredUntil: 0,
+      air: wave.air, wp: 1, tgt: -1, slowFactor: 1, slowUntil: 0, stunUntil: 0, snaredUntil: 0, shred: 0, shredUntil: 0,
     });
     this.spawned++;
   }
 
   private moveCreep(c: Creep, dt: number) {
     if (c.hp <= 0 || this.time < c.stunUntil || this.time < c.snaredUntil) return;
-    const target = this.waypoints[c.wp];
-    if (this.inRect(c.x, c.y, target)) {
-      if (c.wp === this.waypoints.length - 1) return this.leak(c);
-      c.wp++;
-      return;
-    }
     const speed = c.speed * (this.time < c.slowUntil ? c.slowFactor : 1);
-    let tx = target.x + target.w / 2;
-    let ty = target.y + target.h / 2;
-    if (!c.air) {
-      const next = this.nextCell(c);
-      if (next >= 0) {
-        tx = ((next % this.cols) + 0.5) * CELL;
-        ty = (Math.floor(next / this.cols) + 0.5) * CELL;
+    if (this.advance(c, c.air, speed * dt)) this.leak(c);
+  }
+
+  /**
+   * Walks `move` world units along the same route previewPath() draws: cell centre to cell centre down the
+   * flow field, through the centre of every waypoint. Returns true when the walker reaches the exit.
+   */
+  private advance(s: { x: number; y: number; wp: number; tgt: number }, air: boolean, move: number): boolean {
+    for (let guard = 0; guard < 4000 && move > 0; guard++) {
+      const r = this.waypoints[s.wp];
+      let tx = r.x + r.w / 2;
+      let ty = r.y + r.h / 2;
+      let atWaypoint = true;
+      if (!air && this.fields[s.wp][this.cellAt(s.x, s.y)] !== 0) {
+        if (s.tgt < 0 || !this.passable(s.tgt % this.cols, Math.floor(s.tgt / this.cols), this.occupied)) s.tgt = this.stepCell(this.fields[s.wp], s.x, s.y);
+        if (s.tgt >= 0) {
+          tx = ((s.tgt % this.cols) + 0.5) * CELL;
+          ty = (Math.floor(s.tgt / this.cols) + 0.5) * CELL;
+          atWaypoint = false;
+        }
+      }
+      const dx = tx - s.x;
+      const dy = ty - s.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > move) { s.x += (dx / dist) * move; s.y += (dy / dist) * move; return false; }
+      s.x = tx;
+      s.y = ty;
+      move -= dist;
+      s.tgt = -1;
+      if (atWaypoint) {
+        if (s.wp === this.waypoints.length - 1) return true;
+        s.wp++;
       }
     }
-    const dx = tx - c.x;
-    const dy = ty - c.y;
-    const dist = Math.hypot(dx, dy);
-    const move = speed * dt;
-    if (dist <= move) { c.x = tx; c.y = ty; } else { c.x += (dx / dist) * move; c.y += (dy / dist) * move; }
+    return false;
   }
 
   predictPosition(c: Creep, seconds: number): [number, number] {
-    let x = c.x;
-    let y = c.y;
-    let wp = c.wp;
+    const s = { x: c.x, y: c.y, wp: c.wp, tgt: c.tgt };
     const speed = c.speed * (this.time < c.slowUntil ? c.slowFactor : 1);
-    let t = seconds - Math.max(0, Math.max(c.stunUntil, c.snaredUntil) - this.time);
-    while (t > 0) {
-      const r = this.waypoints[wp];
-      if (this.inRect(x, y, r)) {
-        if (wp === this.waypoints.length - 1) break;
-        wp++;
-        continue;
-      }
-      let tx = r.x + r.w / 2;
-      let ty = r.y + r.h / 2;
-      if (!c.air) {
-        const next = this.stepCell(this.fields[wp], x, y);
-        if (next >= 0) { tx = ((next % this.cols) + 0.5) * CELL; ty = (Math.floor(next / this.cols) + 0.5) * CELL; }
-      }
-      const dt = Math.min(0.05, t);
-      const dx = tx - x;
-      const dy = ty - y;
-      const dist = Math.hypot(dx, dy);
-      const move = speed * dt;
-      if (dist <= move) { x = tx; y = ty; } else { x += (dx / dist) * move; y += (dy / dist) * move; }
-      t -= dt;
-    }
-    return [x, y];
+    const t = seconds - Math.max(0, Math.max(c.stunUntil, c.snaredUntil) - this.time);
+    if (t > 0) this.advance(s, c.air, speed * t);
+    return [s.x, s.y];
   }
 
   previewPath(): [number, number][] {
@@ -486,10 +481,6 @@ export class Game {
       pts.push(center(this.waypoints[k]));
     }
     return pts;
-  }
-
-  private nextCell(c: Creep): number {
-    return this.stepCell(this.fields[c.wp], c.x, c.y);
   }
 
   private stepCell(field: Float64Array, px: number, py: number): number {

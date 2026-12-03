@@ -20,6 +20,7 @@ Web remake (single lane) of the WC3 map Cube Defense 5.2. Source data was decode
 - `npm run build` - typecheck + production build (temp dir locally, `dist/` in CI)
 
 ## Notes
+- Creep movement and `previewPath()` share one route: `Game.advance()` walks cell centre to cell centre down the flow field and through the centre of every waypoint (`Creep.tgt` = cell being walked to, re-chosen on arrival or when a tower blocks it). `predictPosition()` uses the same function. Creeps spawn at the spawn centre. Don't reintroduce corner-cutting or random spawn offsets: with many equal-length grid routes they put creeps on a different route than the drawn one.
 - Distance fields must stay `Float64Array`; Float32 rounding makes Dijkstra re-relax nodes forever.
 - `new Game({ bugfixes: false })` reproduces original HP capping, unused USG table, and the Super Tower 3 skip.
 - Large heredocs in the agent shell get truncated; write big files with the file tool.
