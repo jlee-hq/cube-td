@@ -29,6 +29,8 @@ interface IsoManifest {
   creepLook: Record<string, { model: string; tint: string; scale: number }>;
 }
 
+const LEG_OVERLAP = 2;
+const LEG_CUT = 0.8;
 const hex = (css: string) => parseInt(css.slice(1), 16);
 const AMMO: Partial<Record<ProjectileKind, { key: string; tint?: number; dirs: boolean }>> = {
   arrow: { key: 'weapon-ammo-arrow', dirs: true },
@@ -42,7 +44,7 @@ const PAINTED_SIZE: Partial<Record<ProjectileKind, number>> = { arrow: 1.0, bolt
 const GLOW: Partial<Record<string, number>> = { fire: 0xff7030, frost: 0x80e0ff, cube: 0x40ffff, storm: 0x7090ff, death: 0xa060ff, pulse: 0x40ffb0, snare: 0xa0ff60, super: 0xc070ff };
 
 interface TowerView { base: Phaser.GameObjects.Image; turret?: Phaser.GameObjects.Image; glow?: Phaser.GameObjects.Image; shadow?: Phaser.GameObjects.Image; defId: string; rot: number }
-interface CreepView { img: Phaser.GameObjects.Sprite; shadow?: Phaser.GameObjects.Image; dir: number; px: number; py: number; hp: number; flash: number; phase: number; dist: number }
+interface CreepView { img: Phaser.GameObjects.Sprite; legs?: [Phaser.GameObjects.Image, Phaser.GameObjects.Image]; shadow?: Phaser.GameObjects.Image; dir: number; px: number; py: number; hp: number; flash: number; phase: number; dist: number }
 interface ProjView { img: Phaser.GameObjects.Image; kind: ProjectileKind }
 interface Bolt { pts: [number, number][]; color: number; ttl: number; max: number; width: number }
 
@@ -61,6 +63,8 @@ class IsoScene extends Phaser.Scene {
   private portals: Phaser.GameObjects.Image[] = [];
   private towers = new Map<number, TowerView>();
   private creeps = new Map<number, CreepView>();
+  /** Per walker model and direction row: hip line (frame px) where the pose is split into body + two legs. */
+  private hips = new Map<string, number[]>();
   private projectiles = new Map<number, ProjView>();
   private bolts: Bolt[] = [];
   private emitters = new Map<string, Phaser.GameObjects.Particles.ParticleEmitter>();
@@ -141,6 +145,7 @@ class IsoScene extends Phaser.Scene {
     this.overlayG = this.add.graphics().setDepth(1);
     this.ghostBase = this.add.image(0, 0, '__DEFAULT').setAlpha(0.6).setVisible(false);
     this.ghostTurret = this.add.image(0, 0, '__DEFAULT').setAlpha(0.6).setVisible(false);
+    this.buildLegFrames();
     this.syncMap(this.ctrl.game);
     this.scale.on('resize', () => this.fit(this.autoFit));
     this.setupInput();
@@ -319,7 +324,7 @@ class IsoScene extends Phaser.Scene {
   private resetViews(g: Game) {
     this.gameRef = g;
     for (const v of this.towers.values()) { v.base.destroy(); v.turret?.destroy(); v.glow?.destroy(); v.shadow?.destroy(); }
-    for (const v of this.creeps.values()) { v.img.destroy(); v.shadow?.destroy(); }
+    for (const v of this.creeps.values()) { v.img.destroy(); v.legs?.forEach((l) => l.destroy()); v.shadow?.destroy(); }
     for (const v of this.projectiles.values()) v.img.destroy();
     this.towers.clear();
     this.creeps.clear();
@@ -456,26 +461,44 @@ class IsoScene extends Phaser.Scene {
       const frames = meta.cols;
       const speedMul = slowed ? 0.5 : stunned || snared ? 0 : 1;
       const col = frames > 1 ? Math.floor(((time / 1000) * (meta.fps ?? 8) * speedMul + v.phase)) % frames : 0;
-      v.img.setFrame(v.dir * frames + col);
+      const hips = v.legs && this.hips.get(look.model);
+      if (hips) v.img.setFrame(`b${v.dir}`);
+      else v.img.setFrame(v.dir * frames + col);
       const s = (Q / this.iso.ppu.creep) * look.scale * 1.6;
       // Painted walkers have one pose per direction; the gait is procedural and driven by distance walked, so it
       // never slides: a step every ~0.45 cells with a hop, a side-to-side waddle about the feet and a landing squash.
       const step = (v.dist / 0.45 + v.phase) * Math.PI;
       const g8 = meta.gait;
       const hop = g8 === 'walk' ? Math.abs(Math.sin(step)) : g8 === 'roll' ? Math.abs(Math.sin(step * 1.5)) * 0.35 : g8 === 'hover' ? 0.5 + 0.5 * Math.sin(time / 420 + v.phase) : 0;
-      const lift = hop * Q * (g8 === 'hover' ? 0.06 : 0.1) * Math.min(1.4, look.scale);
-      const squash = g8 === 'walk' ? 1 - 0.07 * (1 - hop) : 1;
-      const tilt = g8 === 'walk' ? Math.sin(step) * 0.09 : g8 === 'roll' ? Math.sin(step * 0.75) * 0.05 : 0;
-      v.img.setOrigin(meta.ax / meta.w, meta.ay / meta.h).setPosition(x + (stunned ? Math.sin(time / 30) * 1.5 : 0), y - lift)
-        .setScale(s * (2 - squash), s * squash).setRotation(tilt).setDepth(this.depthAt(c.x, c.y) + (c.air ? 50 : 0.5));
+      const lift = hop * Q * (g8 === 'hover' ? 0.06 : hips ? 0.045 : 0.1) * Math.min(1.4, look.scale);
+      const squash = g8 === 'walk' ? 1 - (hips ? 0.035 : 0.07) * (1 - hop) : 1;
+      const tilt = g8 === 'walk' ? Math.sin(step) * (hips ? 0.045 : 0.09) : g8 === 'roll' ? Math.sin(step * 0.75) * 0.05 : 0;
+      const px = x + (stunned ? Math.sin(time / 30) * 1.5 : 0);
+      const depth = this.depthAt(c.x, c.y) + (c.air ? 50 : 0.5);
+      v.img.setPosition(px, y - lift).setScale(s * (2 - squash), s * squash).setRotation(tilt).setDepth(depth);
+      if (hips && v.legs) {
+        // Legs step alternately: each lower leg is pinned at the cut (drawn behind the body) and the stepping one
+        // shortens so its foot lifts off the ground while the other stays planted. No rotation, so no seams open.
+        const hip = hips[v.dir];
+        const legH = meta.h - hip;
+        v.img.setOrigin(meta.ax / meta.w, meta.ay / hip);
+        const sl = Math.max(0, Math.sin(step)), sr = Math.max(0, -Math.sin(step));
+        const [lg, rg] = v.legs;
+        const sy = s * squash;
+        const d = (meta.ay - hip) * sy;
+        const hx = px + d * Math.sin(tilt), hy = y - lift - d * Math.cos(tilt);
+        const top = LEG_OVERLAP / (legH + LEG_OVERLAP);
+        lg.setFrame(`l${v.dir}`).setOrigin(1, top);
+        rg.setFrame(`r${v.dir}`).setOrigin(0, top);
+        for (const [leg, up] of [[lg, sl], [rg, sr]] as const) leg.setPosition(hx, hy).setScale(s * (2 - squash), sy * (1 - 0.38 * up)).setRotation(tilt).setDepth(depth - 0.001);
+      } else v.img.setOrigin(meta.ax / meta.w, meta.ay / meta.h);
       const sw = Q * 0.95 * look.scale * (c.air ? 0.8 : 1) * (1 - hop * 0.12);
       v.shadow?.setPosition(x, y + (c.air ? Q * 0.5 : Q * 0.05)).setDisplaySize(sw, sw * SIN * 0.7).setAlpha(c.air ? 0.35 : 0.6);
       if (c.hp < v.hp) { v.flash = time + 70; }
       v.hp = c.hp;
-      if (time < v.flash) v.img.setTintMode(Phaser.TintModes.FILL).setTint(0xffffff);
-      else {
-        v.img.setTintMode(Phaser.TintModes.MULTIPLY);
-        v.img.setTint(stunned ? 0xffff80 : snared ? 0xa0ff80 : slowed ? 0x9fdcff : hex(look.tint));
+      for (const part of [v.img, ...(v.legs ?? [])]) {
+        if (time < v.flash) part.setTintMode(Phaser.TintModes.FILL).setTint(0xffffff);
+        else part.setTintMode(Phaser.TintModes.MULTIPLY).setTint(stunned ? 0xffff80 : snared ? 0xa0ff80 : slowed ? 0x9fdcff : hex(look.tint));
       }
       if (c.hp < c.maxHp) {
         const w = Q * 1.1 * Math.min(1.6, look.scale);
@@ -487,16 +510,47 @@ class IsoScene extends Phaser.Scene {
     }
     for (const [id, v] of this.creeps) {
       if (live.has(id)) continue;
-      this.tweens.add({ targets: v.img, alpha: 0, scaleX: v.img.scaleX * 1.4, scaleY: v.img.scaleY * 0.3, duration: 240, onComplete: () => v.img.destroy() });
+      for (const part of [v.img, ...(v.legs ?? [])]) this.tweens.add({ targets: part, alpha: 0, scaleX: part.scaleX * 1.4, scaleY: part.scaleY * 0.3, duration: 240, onComplete: () => part.destroy() });
       v.shadow?.destroy();
       this.creeps.delete(id);
     }
   }
 
-  private makeCreep(c: Creep, model: string, _meta: SheetMeta): CreepView {
+  // Walkers are painted as one pose per direction. Cut each pose at the hips into a body and a left/right leg
+  // (split at the foot anchor) so the legs can step alternately; the cut is LEG_CUT of the way down the painted figure.
+  private buildLegFrames() {
+    for (const [model, m] of Object.entries(this.iso.creeps)) {
+      if (m.gait !== 'walk') continue;
+      const tex = this.textures.get(`iso-creep:${model}`);
+      const src = tex.getSourceImage() as HTMLImageElement;
+      const cv = document.createElement('canvas');
+      cv.width = src.width;
+      cv.height = src.height;
+      const cx = cv.getContext('2d', { willReadFrequently: true })!;
+      cx.drawImage(src, 0, 0);
+      const d = cx.getImageData(0, 0, cv.width, cv.height).data;
+      const hips: number[] = [];
+      for (let r = 0; r < m.rows; r++) {
+        let top = m.h, bottom = 0;
+        for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (d[((r * m.h + y) * cv.width + x) * 4 + 3] > 40) { top = Math.min(top, y); bottom = Math.max(bottom, y); }
+        const hip = Math.max(1, Math.min(m.h - 2, Math.round(top + (bottom - top) * LEG_CUT)));
+        hips.push(hip);
+        tex.add(`b${r}`, 0, 0, r * m.h, m.w, hip);
+        // Leg pieces start LEG_OVERLAP px above the cut (they draw behind the body) so no seam shows at the hip.
+        tex.add(`l${r}`, 0, 0, r * m.h + hip - LEG_OVERLAP, Math.round(m.ax), m.h - hip + LEG_OVERLAP);
+        tex.add(`r${r}`, 0, Math.round(m.ax), r * m.h + hip - LEG_OVERLAP, m.w - Math.round(m.ax), m.h - hip + LEG_OVERLAP);
+      }
+      this.hips.set(model, hips);
+    }
+  }
+
+  private makeCreep(c: Creep, model: string, meta: SheetMeta): CreepView {
     const img = this.add.sprite(0, 0, `iso-creep:${model}`, 0);
     const shadow = this.add.image(0, 0, 'fx:shadow').setDepth(2.6);
-    const v: CreepView = { img, shadow, dir: 0, px: c.x, py: c.y, hp: c.hp, flash: 0, phase: Math.random() * 8, dist: 0 };
+    const legs = this.hips.has(model) && meta.gait === 'walk'
+      ? [this.add.image(0, 0, `iso-creep:${model}`, 'l0'), this.add.image(0, 0, `iso-creep:${model}`, 'r0')] as [Phaser.GameObjects.Image, Phaser.GameObjects.Image]
+      : undefined;
+    const v: CreepView = { img, legs, shadow, dir: 0, px: c.x, py: c.y, hp: c.hp, flash: 0, phase: Math.random() * 8, dist: 0 };
     this.creeps.set(c.id, v);
     return v;
   }
