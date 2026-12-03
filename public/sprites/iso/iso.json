@@ -662,9 +662,10 @@
    "h": 113,
    "ax": 78,
    "ay": 78.35601043701172,
-   "cols": 8,
+   "cols": 1,
    "rows": 8,
-   "fps": 8
+   "fps": 0,
+   "gait": "walk"
   },
   "roller": {
    "file": "creep-roller.webp",
@@ -672,9 +673,10 @@
    "h": 121,
    "ax": 92,
    "ay": 76.25457000732422,
-   "cols": 8,
+   "cols": 1,
    "rows": 8,
-   "fps": 9.600000228881841
+   "fps": 0,
+   "gait": "roll"
   },
   "glider": {
    "file": "creep-glider.webp",
@@ -704,7 +706,8 @@
    "ay": 73.54306602478027,
    "cols": 1,
    "rows": 8,
-   "fps": 0
+   "fps": 0,
+   "gait": "hover"
   },
   "bossmech": {
    "file": "creep-bossmech.webp",
@@ -714,7 +717,8 @@
    "ay": 84.92026138305664,
    "cols": 1,
    "rows": 8,
-   "fps": 0
+   "fps": 0,
+   "gait": "hover"
   },
   "brawler": {
    "file": "creep-brawler.webp",
@@ -722,9 +726,10 @@
    "h": 113,
    "ax": 78,
    "ay": 78.35601043701172,
-   "cols": 8,
+   "cols": 1,
    "rows": 8,
-   "fps": 8
+   "fps": 0,
+   "gait": "walk"
   },
   "heavy": {
    "file": "creep-heavy.webp",
@@ -732,9 +737,10 @@
    "h": 113,
    "ax": 78,
    "ay": 78.35601043701172,
-   "cols": 8,
+   "cols": 1,
    "rows": 8,
-   "fps": 8
+   "fps": 0,
+   "gait": "walk"
   },
   "captain": {
    "file": "creep-captain.webp",
@@ -742,9 +748,10 @@
    "h": 113,
    "ax": 78,
    "ay": 78.35601043701172,
-   "cols": 8,
+   "cols": 1,
    "rows": 8,
-   "fps": 8
+   "fps": 0,
+   "gait": "walk"
   }
  },
  "ammo": {

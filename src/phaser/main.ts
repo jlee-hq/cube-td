@@ -17,7 +17,7 @@ const MAX_ZOOM = 2.5;
 const BASE = import.meta.env.BASE_URL;
 const LOW = window.matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 700;
 
-interface SheetMeta { half?: string; file: string; w: number; h: number; ax: number; ay: number; cols: number; rows: number; fps?: number }
+interface SheetMeta { half?: string; file: string; w: number; h: number; ax: number; ay: number; cols: number; rows: number; fps?: number; gait?: 'walk' | 'roll' | 'hover' }
 interface IsoManifest {
   ppu: { tower: number; creep: number; ammo: number; map: Record<string, number> };
   towers: Record<string, { base: SheetMeta; turret?: SheetMeta }>;
@@ -42,7 +42,7 @@ const PAINTED_SIZE: Partial<Record<ProjectileKind, number>> = { arrow: 1.0, bolt
 const GLOW: Partial<Record<string, number>> = { fire: 0xff7030, frost: 0x80e0ff, cube: 0x40ffff, storm: 0x7090ff, death: 0xa060ff, pulse: 0x40ffb0, snare: 0xa0ff60, super: 0xc070ff };
 
 interface TowerView { base: Phaser.GameObjects.Image; turret?: Phaser.GameObjects.Image; glow?: Phaser.GameObjects.Image; shadow?: Phaser.GameObjects.Image; defId: string; rot: number }
-interface CreepView { img: Phaser.GameObjects.Sprite; shadow?: Phaser.GameObjects.Image; dir: number; px: number; py: number; hp: number; flash: number; phase: number }
+interface CreepView { img: Phaser.GameObjects.Sprite; shadow?: Phaser.GameObjects.Image; dir: number; px: number; py: number; hp: number; flash: number; phase: number; dist: number }
 interface ProjView { img: Phaser.GameObjects.Image; kind: ProjectileKind }
 interface Bolt { pts: [number, number][]; color: number; ttl: number; max: number; width: number }
 
@@ -445,7 +445,9 @@ class IsoScene extends Phaser.Scene {
       const [x, y] = this.p(c.x, c.y);
       const dx = c.x - v.px;
       const dy = c.y - v.py;
-      if (Math.hypot(dx, dy) > 0.5) v.dir = ((Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8;
+      const moved = Math.hypot(dx, dy);
+      if (moved > 0.5) v.dir = ((Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8;
+      v.dist += moved / g.cell;
       v.px = c.x;
       v.py = c.y;
       const stunned = g.time < c.stunUntil;
@@ -456,8 +458,17 @@ class IsoScene extends Phaser.Scene {
       const col = frames > 1 ? Math.floor(((time / 1000) * (meta.fps ?? 8) * speedMul + v.phase)) % frames : 0;
       v.img.setFrame(v.dir * frames + col);
       const s = (Q / this.iso.ppu.creep) * look.scale * 1.6;
-      v.img.setOrigin(meta.ax / meta.w, meta.ay / meta.h).setPosition(x + (stunned ? Math.sin(time / 30) * 1.5 : 0), y).setScale(s).setDepth(this.depthAt(c.x, c.y) + (c.air ? 50 : 0.5));
-      const sw = Q * 0.95 * look.scale * (c.air ? 0.8 : 1);
+      // Painted walkers have one pose per direction; the gait is procedural and driven by distance walked, so it
+      // never slides: a step every ~0.45 cells with a hop, a side-to-side waddle about the feet and a landing squash.
+      const step = (v.dist / 0.45 + v.phase) * Math.PI;
+      const g8 = meta.gait;
+      const hop = g8 === 'walk' ? Math.abs(Math.sin(step)) : g8 === 'roll' ? Math.abs(Math.sin(step * 1.5)) * 0.35 : g8 === 'hover' ? 0.5 + 0.5 * Math.sin(time / 420 + v.phase) : 0;
+      const lift = hop * Q * (g8 === 'hover' ? 0.06 : 0.1) * Math.min(1.4, look.scale);
+      const squash = g8 === 'walk' ? 1 - 0.07 * (1 - hop) : 1;
+      const tilt = g8 === 'walk' ? Math.sin(step) * 0.09 : g8 === 'roll' ? Math.sin(step * 0.75) * 0.05 : 0;
+      v.img.setOrigin(meta.ax / meta.w, meta.ay / meta.h).setPosition(x + (stunned ? Math.sin(time / 30) * 1.5 : 0), y - lift)
+        .setScale(s * (2 - squash), s * squash).setRotation(tilt).setDepth(this.depthAt(c.x, c.y) + (c.air ? 50 : 0.5));
+      const sw = Q * 0.95 * look.scale * (c.air ? 0.8 : 1) * (1 - hop * 0.12);
       v.shadow?.setPosition(x, y + (c.air ? Q * 0.5 : Q * 0.05)).setDisplaySize(sw, sw * SIN * 0.7).setAlpha(c.air ? 0.35 : 0.6);
       if (c.hp < v.hp) { v.flash = time + 70; }
       v.hp = c.hp;
@@ -485,7 +496,7 @@ class IsoScene extends Phaser.Scene {
   private makeCreep(c: Creep, model: string, _meta: SheetMeta): CreepView {
     const img = this.add.sprite(0, 0, `iso-creep:${model}`, 0);
     const shadow = this.add.image(0, 0, 'fx:shadow').setDepth(2.6);
-    const v: CreepView = { img, shadow, dir: 0, px: c.x, py: c.y, hp: c.hp, flash: 0, phase: Math.random() * 8 };
+    const v: CreepView = { img, shadow, dir: 0, px: c.x, py: c.y, hp: c.hp, flash: 0, phase: Math.random() * 8, dist: 0 };
     this.creeps.set(c.id, v);
     return v;
   }
