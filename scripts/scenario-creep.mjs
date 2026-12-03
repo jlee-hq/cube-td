@@ -5,12 +5,16 @@ import { join } from 'node:path';
 
 // prep:   S=3 G=8 node scripts/scenario-creep.mjs prep skeleton   (frames laid out G per row, padded)
 // import: node scripts/scenario-creep.mjs import skeleton skeleton-a.png
+// grow:   M=12 node scripts/scenario-creep.mjs grow skeleton   (re-lays out in/creep-skeleton.png with M frame-px of room
+//         around every frame -> in/creep-skeleton-g.png, so a bulkier repaint isn't clipped)
+// import from a grown guide into a new model slot:
+//         AS=grunt node scripts/scenario-creep.mjs import skeleton-g grunt-a.png  (writes creep-grunt.webp + iso.creeps.grunt)
 const [mode, tid, arg] = process.argv.slice(2);
 const root = process.cwd();
 const dir = join(root, 'art-src', 'scenario');
 mkdirSync(join(dir, 'in'), { recursive: true });
 const iso = JSON.parse(readFileSync(join(root, 'public', 'sprites', 'iso', 'iso.json'), 'utf8'));
-const t = iso.creeps[tid]; const S = Number(process.env.S ?? 3), G = Number(process.env.G ?? t.cols), n = t.cols * t.rows;
+const t = iso.creeps[tid.replace(/-g$/, '')]; const S = Number(process.env.S ?? 3), G = Number(process.env.G ?? t.cols), n = t.cols * t.rows;
 const PAD = 20;
 const chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', '--remote-debugging-port=9349', `--user-data-dir=${mkdtempSync(join(tmpdir(), 'cdp-'))}`, 'about:blank'], { stdio: 'ignore' });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -37,16 +41,38 @@ if (mode === 'prep') {
   writeFileSync(join(dir, 'in', `creep-${tid}.png`), Buffer.from(res.url.split(',')[1], 'base64'));
   writeFileSync(join(dir, 'in', `creep-${tid}.json`), JSON.stringify(res.meta));
   console.log(tid, res.meta);
+} else if (mode === 'grow') {
+  const m = JSON.parse(readFileSync(join(dir, 'in', `creep-${tid}.json`), 'utf8'));
+  const M = Number(process.env.M ?? 12), rows = Math.ceil(n / m.G);
+  const fw = t.w + 2 * M, fh = t.h + 2 * M, cw = fw * m.S + m.pad * 2, ch = fh * m.S + m.pad * 2;
+  const W = Math.ceil((cw * m.G) / 16) * 16, H = Math.ceil((ch * rows) / 16) * 16;
+  const url = await run(`new Promise((ok) => { const i = new Image(); i.onload = () => {
+    const g = document.createElement('canvas'); g.width = ${W}; g.height = ${H}; const gx = g.getContext('2d');
+    gx.fillStyle = '#e6e6e6'; gx.fillRect(0, 0, ${W}, ${H});
+    for (let f = 0; f < ${n}; f++) { const ox = (f % ${m.G}) * ${m.cw} + ${m.pad}, oy = Math.floor(f / ${m.G}) * ${m.ch} + ${m.pad};
+      const nx = (f % ${m.G}) * ${cw} + ${m.pad} + ${M * m.S}, ny = Math.floor(f / ${m.G}) * ${ch} + ${m.pad} + ${M * m.S};
+      gx.drawImage(i, ox, oy, ${t.w * m.S}, ${t.h * m.S}, nx, ny, ${t.w * m.S}, ${t.h * m.S}); }
+    ok(g.toDataURL('image/png')); }; i.src = '${dataUrl(join(dir, 'in', `creep-${tid}.png`), 'image/png')}'; })`);
+  writeFileSync(join(dir, 'in', `creep-${tid}-g.png`), Buffer.from(url.split(',')[1], 'base64'));
+  writeFileSync(join(dir, 'in', `creep-${tid}-g.json`), JSON.stringify({ cw, ch, W, H, S: m.S, pad: m.pad, G: m.G, M }));
+  console.log(`${tid}-g`, W, H);
 } else {
   const m = JSON.parse(readFileSync(join(dir, 'in', `creep-${tid}.json`), 'utf8'));
+  const M = m.M ?? 0;
   const url = await run(`new Promise((ok) => { const i = new Image(); i.onload = () => {
-    const kx = i.width / ${m.W}, ky = i.height / ${m.H}; const fw = ${t.w}, fh = ${t.h};
+    const kx = i.width / ${m.W}, ky = i.height / ${m.H}; const fw = ${t.w + 2 * M}, fh = ${t.h + 2 * M};
     const c = document.createElement('canvas'); c.width = fw * ${t.cols}; c.height = fh * ${t.rows}; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
     for (let f = 0; f < ${n}; f++) { const cx = (f % ${m.G}) * ${m.cw}, cy = Math.floor(f / ${m.G}) * ${m.ch};
       x.drawImage(i, (cx + ${m.pad}) * kx, (cy + ${m.pad}) * ky, fw * ${m.S} * kx, fh * ${m.S} * ky, (f % ${t.cols}) * fw, Math.floor(f / ${t.cols}) * fh, fw, fh); }
     ok(c.toDataURL('image/webp', 0.9)); }; i.src = '${dataUrl(join(dir, 'out', arg), 'image/png')}'; })`);
-  writeFileSync(join(root, 'public', 'sprites', 'iso', t.file), Buffer.from(url.split(',')[1], 'base64'));
-  console.log(tid, '->', t.file);
+  const name = process.env.AS;
+  const file = name ? `creep-${name}.webp` : t.file;
+  writeFileSync(join(root, 'public', 'sprites', 'iso', file), Buffer.from(url.split(',')[1], 'base64'));
+  if (name) {
+    iso.creeps[name] = { ...t, file, w: t.w + 2 * M, h: t.h + 2 * M, ax: t.ax + M, ay: t.ay + M };
+    writeFileSync(join(root, 'public', 'sprites', 'iso', 'iso.json'), JSON.stringify(iso, null, 1));
+  }
+  console.log(tid, '->', file);
 }
 ws.close();
 chrome.kill();

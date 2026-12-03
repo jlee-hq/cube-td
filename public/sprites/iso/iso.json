@@ -9,152 +9,152 @@
  },
  "creepLook": {
   "hC26": {
-   "model": "skeleton",
+   "model": "grunt",
    "tint": "#ffffff",
    "scale": 0.85
   },
   "hC27": {
-   "model": "skeleton",
-   "tint": "#cfe8b0",
+   "model": "grunt",
+   "tint": "#ffffff",
    "scale": 0.8655172413793103
   },
   "hC28": {
-   "model": "skeleton",
-   "tint": "#d8d8e0",
+   "model": "grunt",
+   "tint": "#ffffff",
    "scale": 0.8810344827586206
   },
   "nC51": {
-   "model": "bat",
+   "model": "glider",
    "tint": "#f0b8e0",
    "scale": 0.896551724137931
   },
   "hC30": {
-   "model": "skeleton",
-   "tint": "#a8c8ff",
+   "model": "grunt",
+   "tint": "#ffffff",
    "scale": 0.9120689655172414
   },
   "hC31": {
-   "model": "skeleton",
-   "tint": "#9ab0ff",
+   "model": "brawler",
+   "tint": "#ffffff",
    "scale": 0.9275862068965517
   },
   "lvl7": {
-   "model": "skeleton",
-   "tint": "#a8e090",
+   "model": "brawler",
+   "tint": "#ffffff",
    "scale": 0.943103448275862
   },
   "lvl8": {
-   "model": "bat",
+   "model": "glider",
    "tint": "#b0b0c0",
    "scale": 0.9586206896551723
   },
   "lvl9": {
-   "model": "skeleton",
-   "tint": "#c090ff",
+   "model": "brawler",
+   "tint": "#ffffff",
    "scale": 0.9741379310344828
   },
   "lv10": {
-   "model": "slime",
+   "model": "roller",
    "tint": "#e0a070",
    "scale": 0.9896551724137931
   },
   "lv11": {
-   "model": "skeleton",
-   "tint": "#a0e070",
+   "model": "brawler",
+   "tint": "#ffffff",
    "scale": 1.0051724137931035
   },
   "lv12": {
-   "model": "bat",
+   "model": "glider",
    "tint": "#90b8e0",
    "scale": 1.0206896551724138
   },
   "lv13": {
-   "model": "slime",
+   "model": "roller",
    "tint": "#e8d0a0",
    "scale": 1.0362068965517242
   },
   "lv14": {
-   "model": "skeleton",
-   "tint": "#e0a0ff",
+   "model": "heavy",
+   "tint": "#ffffff",
    "scale": 1.0517241379310345
   },
   "lv15": {
-   "model": "skeleton",
-   "tint": "#e8f0e0",
+   "model": "heavy",
+   "tint": "#ffffff",
    "scale": 1.3874137931034483
   },
   "lv16": {
-   "model": "dragon",
+   "model": "flyer",
    "tint": "#a0e0ff",
    "scale": 1.0827586206896551
   },
   "uC32": {
-   "model": "slime",
+   "model": "roller",
    "tint": "#d0e0b0",
    "scale": 1.0982758620689654
   },
   "lv18": {
-   "model": "slime",
+   "model": "roller",
    "tint": "#c08860",
    "scale": 1.113793103448276
   },
   "lv19": {
-   "model": "skeleton",
-   "tint": "#b08050",
+   "model": "heavy",
+   "tint": "#ffffff",
    "scale": 1.1293103448275863
   },
   "lv20": {
-   "model": "bat",
+   "model": "glider",
    "tint": "#c890ff",
    "scale": 1.1448275862068966
   },
   "lv21": {
-   "model": "ufoB",
+   "model": "hovertank",
    "tint": "#c0ffff",
    "scale": 1.160344827586207
   },
   "lv22": {
-   "model": "skeleton",
-   "tint": "#80d0a0",
+   "model": "captain",
+   "tint": "#ffffff",
    "scale": 1.1758620689655173
   },
   "lv23": {
-   "model": "skeleton",
-   "tint": "#a0c080",
+   "model": "captain",
+   "tint": "#ffffff",
    "scale": 1.1913793103448276
   },
   "lv24": {
-   "model": "dragon",
+   "model": "flyer",
    "tint": "#80e080",
    "scale": 1.206896551724138
   },
   "lv25": {
-   "model": "slime",
+   "model": "roller",
    "tint": "#e0b080",
    "scale": 1.2224137931034482
   },
   "lv26": {
-   "model": "slime",
+   "model": "roller",
    "tint": "#ff9090",
    "scale": 1.2379310344827585
   },
   "lv27": {
-   "model": "slime",
+   "model": "roller",
    "tint": "#f0f8ff",
    "scale": 1.2534482758620689
   },
   "lv28": {
-   "model": "dragon",
+   "model": "flyer",
    "tint": "#e0b880",
    "scale": 1.2689655172413792
   },
   "lv29": {
-   "model": "slime",
+   "model": "roller",
    "tint": "#f0d080",
    "scale": 1.2844827586206895
   },
   "lv30": {
-   "model": "ufo",
+   "model": "bossmech",
    "tint": "#ffffff",
    "scale": 1.6900000000000002
   }
@@ -656,65 +656,95 @@
   }
  },
  "creeps": {
-  "skeleton": {
-   "file": "creep-skeleton.webp",
-   "w": 89,
-   "h": 85,
-   "ax": 25.13231658935547,
-   "ay": 64.35601043701172,
+  "grunt": {
+   "file": "creep-grunt.webp",
+   "w": 156,
+   "h": 113,
+   "ax": 78,
+   "ay": 78.35601043701172,
    "cols": 8,
    "rows": 8,
    "fps": 8
   },
-  "slime": {
-   "file": "creep-slime.webp",
-   "w": 128,
-   "h": 105,
-   "ax": 44.708683013916016,
-   "ay": 68.25457000732422,
+  "roller": {
+   "file": "creep-roller.webp",
+   "w": 184,
+   "h": 121,
+   "ax": 92,
+   "ay": 76.25457000732422,
    "cols": 8,
    "rows": 8,
    "fps": 9.600000228881841
   },
-  "bat": {
-   "file": "creep-bat.webp",
-   "w": 64,
-   "h": 56,
-   "ax": 32,
-   "ay": 40,
+  "glider": {
+   "file": "creep-glider.webp",
+   "w": 88,
+   "h": 80,
+   "ax": 44,
+   "ay": 52,
    "cols": 2,
    "rows": 8,
    "fps": 7
   },
-  "dragon": {
-   "file": "creep-dragon.webp",
-   "w": 64,
-   "h": 56,
-   "ax": 32,
-   "ay": 40,
+  "flyer": {
+   "file": "creep-flyer.webp",
+   "w": 92,
+   "h": 84,
+   "ax": 46,
+   "ay": 54,
    "cols": 2,
    "rows": 8,
    "fps": 5
   },
-  "ufo": {
-   "file": "creep-ufo.webp",
-   "w": 111,
-   "h": 105,
-   "ax": 35.84000015258789,
-   "ay": 74.92026138305664,
+  "hovertank": {
+   "file": "creep-hovertank.webp",
+   "w": 172,
+   "h": 114,
+   "ax": 86,
+   "ay": 73.54306602478027,
    "cols": 1,
    "rows": 8,
    "fps": 0
   },
-  "ufoB": {
-   "file": "creep-ufoB.webp",
-   "w": 111,
-   "h": 94,
-   "ax": 35.96796798706055,
-   "ay": 63.54306602478027,
+  "bossmech": {
+   "file": "creep-bossmech.webp",
+   "w": 172,
+   "h": 125,
+   "ax": 86,
+   "ay": 84.92026138305664,
    "cols": 1,
    "rows": 8,
    "fps": 0
+  },
+  "brawler": {
+   "file": "creep-brawler.webp",
+   "w": 156,
+   "h": 113,
+   "ax": 78,
+   "ay": 78.35601043701172,
+   "cols": 8,
+   "rows": 8,
+   "fps": 8
+  },
+  "heavy": {
+   "file": "creep-heavy.webp",
+   "w": 156,
+   "h": 113,
+   "ax": 78,
+   "ay": 78.35601043701172,
+   "cols": 8,
+   "rows": 8,
+   "fps": 8
+  },
+  "captain": {
+   "file": "creep-captain.webp",
+   "w": 156,
+   "h": 113,
+   "ax": 78,
+   "ay": 78.35601043701172,
+   "cols": 8,
+   "rows": 8,
+   "fps": 8
   }
  },
  "ammo": {
