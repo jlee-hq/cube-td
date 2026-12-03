@@ -22,6 +22,7 @@ interface IsoManifest {
   creeps: Record<string, SheetMeta>;
   ammo: Record<string, SheetMeta>;
   maps: Record<string, SheetMeta>;
+  portals?: Record<string, string>;
   creepLook: Record<string, { model: string; tint: string; scale: number }>;
 }
 
@@ -35,7 +36,7 @@ const AMMO: Partial<Record<ProjectileKind, { key: string; tint?: number; dirs: b
 };
 const GLOW: Partial<Record<string, number>> = { fire: 0xff7030, frost: 0x80e0ff, cube: 0x40ffff, storm: 0x7090ff, death: 0xa060ff, pulse: 0x40ffb0, snare: 0xa0ff60, super: 0xc070ff };
 
-interface TowerView { base: Phaser.GameObjects.Image; turret?: Phaser.GameObjects.Image; glow?: Phaser.GameObjects.Image; defId: string; rot: number }
+interface TowerView { base: Phaser.GameObjects.Image; turret?: Phaser.GameObjects.Image; glow?: Phaser.GameObjects.Image; shadow?: Phaser.GameObjects.Image; defId: string; rot: number }
 interface CreepView { img: Phaser.GameObjects.Sprite; shadow?: Phaser.GameObjects.Image; dir: number; px: number; py: number; hp: number; flash: number; phase: number }
 interface ProjView { img: Phaser.GameObjects.Image; kind: ProjectileKind }
 interface Bolt { pts: [number, number][]; color: number; ttl: number; max: number; width: number }
@@ -45,6 +46,7 @@ class IsoScene extends Phaser.Scene {
   private ctrl: Controller;
   private iso!: IsoManifest;
   private mapImg!: Phaser.GameObjects.Image;
+  private wallFronts: Phaser.GameObjects.Image[] = [];
   private pathG!: Phaser.GameObjects.Graphics;
   private overlayG!: Phaser.GameObjects.Graphics;
   private hpG!: Phaser.GameObjects.Graphics;
@@ -68,6 +70,7 @@ class IsoScene extends Phaser.Scene {
   private mapW = 0;
   private mapH = 0;
   private minZoom = 0.3;
+  private autoFit = true;
   private drag = { active: false, moved: false, x: 0, y: 0 };
   private cursors?: Phaser.Types.Input.Keyboard.CursorKeys;
   private pinchDist = 0;
@@ -86,6 +89,7 @@ class IsoScene extends Phaser.Scene {
       const before = cam.getWorldPoint(mid[0], mid[1]);
       const zoom = Phaser.Math.Clamp(cam.zoom * (d / this.pinchDist), this.minZoom, MAX_ZOOM);
       cam.setZoom(zoom);
+      this.autoFit = false;
       this.fit(false);
       cam.scrollX = before.x - (mid[0] - cam.width / 2) / zoom - cam.width / 2 - (mid[0] - this.pinchMid[0]) / zoom;
       cam.scrollY = before.y - (mid[1] - cam.height / 2) / zoom - cam.height / 2 - (mid[1] - this.pinchMid[1]) / zoom;
@@ -110,6 +114,7 @@ class IsoScene extends Phaser.Scene {
       for (const [id, t] of Object.entries(m.towers)) { sheet(`iso-tower:${id}`, t.base); if (t.turret) sheet(`iso-turret:${id}`, t.turret); }
       for (const [k, c] of Object.entries(m.creeps)) sheet(`iso-creep:${k}`, c);
       for (const [k, a] of Object.entries(m.ammo)) sheet(`iso-ammo:${k}`, a);
+      for (const [k, f] of Object.entries(m.portals ?? {})) this.load.image(`iso-portal:${k}`, `${BASE}sprites/iso/${f}`);
       for (const [k, mp] of Object.entries(m.maps)) this.load.image(`iso-map:${k}`, `${BASE}sprites/iso/${LOW && mp.half ? mp.half : mp.file}`);
     });
   }
@@ -124,16 +129,63 @@ class IsoScene extends Phaser.Scene {
     }
     this.mapImg = this.add.image(0, 0, '__DEFAULT').setDepth(0);
     this.pathG = this.add.graphics().setDepth(2);
-    this.portals = ['portal:spawn', 'portal:exit'].map((k) => this.add.image(0, 0, k).setDepth(3).setBlendMode(Phaser.BlendModes.ADD));
+    this.portals = ['spawn', 'exit'].map((k) => this.textures.exists(`iso-portal:${k}`) ? this.add.image(0, 0, `iso-portal:${k}`).setDepth(3) : this.add.image(0, 0, `portal:${k}`).setDepth(3).setBlendMode(Phaser.BlendModes.ADD));
     this.hpG = this.add.graphics().setDepth(5000);
     this.boltG = this.add.graphics().setDepth(4000).setBlendMode(Phaser.BlendModes.ADD);
     this.overlayG = this.add.graphics().setDepth(1);
     this.ghostBase = this.add.image(0, 0, '__DEFAULT').setAlpha(0.6).setVisible(false);
     this.ghostTurret = this.add.image(0, 0, '__DEFAULT').setAlpha(0.6).setVisible(false);
     this.syncMap(this.ctrl.game);
-    this.scale.on('resize', () => this.fit(false));
+    this.scale.on('resize', () => this.fit(this.autoFit));
     this.setupInput();
     if (import.meta.env.DEV && new URLSearchParams(location.search).has('fit')) this.fit(true);
+  }
+
+  // Walls are baked into the map image, so towers and creeps standing behind a wall row would draw over it.
+  // Cut each exposed wall row out of the map along its painted top edge and draw it above whatever stands behind.
+  private buildWallFronts(g: Game, s: number) {
+    for (const w of this.wallFronts) w.destroy();
+    this.wallFronts = [];
+    const key = `iso-map:${g.mode}`;
+    const src = this.textures.get(key).getSourceImage() as HTMLImageElement | HTMLCanvasElement;
+    const cv = document.createElement('canvas');
+    cv.width = src.width;
+    cv.height = src.height;
+    const cx = cv.getContext('2d', { willReadFrequently: true })!;
+    cx.drawImage(src, 0, 0);
+    const q = Q / s, qs = (Q * SIN) / s, hz = HZ / s;
+    for (let r = 1; r < g.rows; r++) {
+      for (let c = 0; c < g.cols; ) {
+        const open = (x: number) => !g.walkable[r * g.cols + x] && g.walkable[(r - 1) * g.cols + x];
+        if (!open(c)) { c++; continue; }
+        const c0 = c;
+        while (c < g.cols && open(c)) c++;
+        const x0 = Math.round(this.ox / s + c0 * q), w = Math.round((c - c0) * q);
+        const back = this.oy / s + r * qs;
+        const y0 = Math.max(0, Math.round(back - 1.3 * hz)), y1 = Math.round(back + qs), h = y1 - y0;
+        const img = cx.getImageData(x0, y0, w, h);
+        const d = img.data;
+        const px = (x: number, y: number) => (y * w + x) * 4;
+        const edge = new Float32Array(w);
+        for (let x = 0; x < w; x++) {
+          let gr = 0, gg = 0, gb = 0, n = 0;
+          for (let y = 0; y < Math.round(0.25 * hz); y++) { const i = px(x, y); gr += d[i]; gg += d[i + 1]; gb += d[i + 2]; n++; }
+          gr /= n; gg /= n; gb /= n;
+          const grass = (y: number) => { const i = px(x, y); return Math.abs(d[i] - gr) + Math.abs(d[i + 1] - gg) + Math.abs(d[i + 2] - gb) < 60; };
+          let y = Math.round(back - y0 + 0.2 * qs), run = 0;
+          for (; y > 0; y--) { run = grass(y) ? run + 1 : 0; if (run >= 3) { y += 3; break; } }
+          edge[x] = y;
+        }
+        const sm = Float32Array.from(edge, (_, x) => { const v = []; for (let k = -3; k <= 3; k++) v.push(edge[Math.min(w - 1, Math.max(0, x + k))]); return v.sort((m, n) => m - n)[3]; });
+        for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) d[px(x, y) + 3] = Math.round(255 * Math.min(1, Math.max(0, y - sm[x] + 1) / 2));
+        const tk = `wallfront:${g.mode}:${r}:${c0}`;
+        if (this.textures.exists(tk)) this.textures.remove(tk);
+        const tc = this.textures.createCanvas(tk, w, h)!;
+        tc.putData(img, 0, 0);
+        tc.refresh();
+        this.wallFronts.push(this.add.image(x0 * s, y0 * s, tk).setOrigin(0, 0).setScale(s).setDepth(100 + r + 1));
+      }
+    }
   }
 
   private p(x: number, y: number): [number, number] {
@@ -156,10 +208,14 @@ class IsoScene extends Phaser.Scene {
     this.ox = meta.ax * k;
     this.oy = meta.ay * k;
     this.mapImg.setTexture(`iso-map:${g.mode}`).setOrigin(0, 0).setPosition(0, 0).setScale(s);
+    this.buildWallFronts(g, s);
     const wps = g.waypoints;
     [wps[0], wps[wps.length - 1]].forEach((r, i) => {
       const [x, y] = this.p(r.x + r.w / 2, r.y + r.h / 2);
-      this.portals[i].setPosition(x, y).setDisplaySize(Q * 3.2, Q * 3.2 * SIN);
+      const p = this.portals[i];
+      if (p.texture.key.startsWith('iso-portal')) p.setPosition(x, y + Q * 0.2).setDisplaySize(Q * 3.6, (Q * 3.6 * p.height) / p.width);
+      else p.setPosition(x, y).setDisplaySize(Q * 3.2, Q * 3.2 * SIN);
+      p.setData('s', p.scaleX);
     });
     this.pathKey = '';
     this.fit(true);
@@ -168,9 +224,7 @@ class IsoScene extends Phaser.Scene {
   private fit(reset: boolean) {
     const cam = this.cameras.main;
     this.minZoom = Math.min(cam.width / this.mapW, cam.height / this.mapH) * 0.98;
-    const cover = Math.min(Math.max(cam.width / this.mapW, cam.height / this.mapH), this.minZoom * 2);
-    if (reset) cam.setZoom(LOW ? Math.max(this.minZoom, cover) : this.minZoom);
-    else if (cam.zoom < this.minZoom) cam.setZoom(this.minZoom);
+    if (reset || cam.zoom < this.minZoom) cam.setZoom(this.minZoom);
     const vw = cam.width / cam.zoom;
     const vh = cam.height / cam.zoom;
     cam.setBounds(Math.min(0, (this.mapW - vw) / 2), Math.min(0, (this.mapH - vh) / 2), Math.max(this.mapW, vw), Math.max(this.mapH, vh));
@@ -186,7 +240,7 @@ class IsoScene extends Phaser.Scene {
     const cam = this.cameras.main;
     this.input.mouse?.disableContextMenu();
     this.cursors = this.input.keyboard?.createCursorKeys();
-    this.input.keyboard?.on('keydown-F', () => this.fit(true));
+    this.input.keyboard?.on('keydown-F', () => { this.autoFit = true; this.fit(true); });
     this.input.addPointer(1);
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       if (this.pinchActive()) { this.drag.moved = true; return; }
@@ -221,6 +275,7 @@ class IsoScene extends Phaser.Scene {
       const before = cam.getWorldPoint(p.x, p.y);
       const zoom = Phaser.Math.Clamp(cam.zoom * (dy > 0 ? 0.88 : 1.14), this.minZoom, MAX_ZOOM);
       cam.setZoom(zoom);
+      this.autoFit = false;
       this.fit(false);
       cam.scrollX = before.x - (p.x - cam.width / 2) / zoom - cam.width / 2;
       cam.scrollY = before.y - (p.y - cam.height / 2) / zoom - cam.height / 2;
@@ -241,7 +296,11 @@ class IsoScene extends Phaser.Scene {
       if (this.cursors.up.isDown) cam.scrollY -= v;
       if (this.cursors.down.isDown) cam.scrollY += v;
     }
-    this.portals.forEach((p, i) => p.setRotation(0).setAngle((time / 1000) * (i ? -60 : 80)));
+    this.portals.forEach((p, i) => {
+      if (!p.texture.key.startsWith('iso-portal')) { p.setAngle((time / 1000) * (i ? -60 : 80)); return; }
+      const s = p.getData('s') as number, k = 1 + Math.sin(time / 420 + i * 2) * 0.03;
+      p.setScale(s * k);
+    });
     this.drawPath(g, dt);
     this.syncTowers(g, dt, time);
     this.syncCreeps(g, time);
@@ -253,7 +312,7 @@ class IsoScene extends Phaser.Scene {
 
   private resetViews(g: Game) {
     this.gameRef = g;
-    for (const v of this.towers.values()) { v.base.destroy(); v.turret?.destroy(); v.glow?.destroy(); }
+    for (const v of this.towers.values()) { v.base.destroy(); v.turret?.destroy(); v.glow?.destroy(); v.shadow?.destroy(); }
     for (const v of this.creeps.values()) { v.img.destroy(); v.shadow?.destroy(); }
     for (const v of this.projectiles.values()) v.img.destroy();
     this.towers.clear();
@@ -269,23 +328,26 @@ class IsoScene extends Phaser.Scene {
     if (!this.ctrl.showPath) return;
     const key = `${this.routeKey}:${g.version}`;
     if (key !== this.pathKey) { this.pathKey = key; this.pathPts = g.previewPath().map(([x, y]) => this.p(x, y)); }
-    this.dash = (this.dash + dt * 18) % 14;
-    pg.lineStyle(2, 0xffe680, 0.7);
-    let carry = -this.dash;
+    const step = Q * 1.1;
+    this.dash = (this.dash + dt * Q * 1.4) % step;
+    let carry = step - this.dash;
+    const chev = (x: number, y: number, ux: number, uy: number) => {
+      const s = Q * 0.22, px = -uy, py = ux;
+      const pts = [x - ux * s + px * s, y - uy * s + py * s, x + ux * s * 0.4, y + uy * s * 0.4, x - ux * s - px * s, y - uy * s - py * s];
+      pg.lineStyle(Q * 0.14, 0x1a2a10, 0.28).beginPath().moveTo(pts[0], pts[1]).lineTo(pts[2], pts[3]).lineTo(pts[4], pts[5]).strokePath();
+      pg.lineStyle(Q * 0.07, 0xfff6dc, 0.85).beginPath().moveTo(pts[0], pts[1]).lineTo(pts[2], pts[3]).lineTo(pts[4], pts[5]).strokePath();
+    };
     for (let i = 1; i < this.pathPts.length; i++) {
       const [x1, y1] = this.pathPts[i - 1];
       const [x2, y2] = this.pathPts[i];
       const len = Math.hypot(x2 - x1, y2 - y1);
+      if (len === 0) continue;
+      const ux = (x2 - x1) / len, uy = (y2 - y1) / len;
       let d = carry;
-      while (d < len) {
-        const a = Math.max(0, d), b = Math.min(len, d + 7);
-        if (b > a) pg.lineBetween(x1 + ((x2 - x1) * a) / len, y1 + ((y2 - y1) * a) / len, x1 + ((x2 - x1) * b) / len, y1 + ((y2 - y1) * b) / len);
-        d += 14;
-      }
+      while (d < len) { chev(x1 + ux * d, y1 + uy * d, ux, uy); d += step; }
       carry = d - len;
     }
   }
-
   private place(img: Phaser.GameObjects.Image, meta: SheetMeta, x: number, y: number, scale: number) {
     img.setOrigin(meta.ax / meta.w, meta.ay / meta.h).setPosition(x, y).setScale(scale);
   }
@@ -303,6 +365,9 @@ class IsoScene extends Phaser.Scene {
     view.base.setTexture(`iso-tower:${t.def.id}`, 0);
     this.place(view.base, meta.base, x, y, s);
     view.base.setDepth(depth);
+    const sw = t.def.size * Q * 1.3;
+    view.shadow ??= this.add.image(x, y, 'fx:shadow').setDepth(2.5).setAlpha(0.85);
+    view.shadow.setPosition(x + sw * 0.08, y + sw * SIN * 0.12).setDisplaySize(sw, sw * SIN * 0.95);
     if (meta.turret) {
       view.turret ??= this.add.image(x, y, `iso-turret:${t.def.id}`, 0);
       view.turret.setTexture(`iso-turret:${t.def.id}`, 0);
@@ -356,7 +421,7 @@ class IsoScene extends Phaser.Scene {
     for (const [id, v] of this.towers) {
       if (live.has(id)) continue;
       this.burst('fx:dot', 0xffd34d, v.base.x, v.base.y, 16);
-      for (const o of [v.base, v.turret, v.glow]) if (o) this.tweens.add({ targets: o, alpha: 0, scaleY: o.scaleY * 0.2, duration: 220, onComplete: () => o.destroy() });
+      for (const o of [v.base, v.turret, v.glow, v.shadow]) if (o) this.tweens.add({ targets: o, alpha: 0, scaleY: o.scaleY * 0.2, duration: 220, onComplete: () => o.destroy() });
       this.towers.delete(id);
     }
   }
@@ -386,6 +451,8 @@ class IsoScene extends Phaser.Scene {
       v.img.setFrame(v.dir * frames + col);
       const s = (Q / this.iso.ppu.creep) * look.scale * 1.6;
       v.img.setOrigin(meta.ax / meta.w, meta.ay / meta.h).setPosition(x + (stunned ? Math.sin(time / 30) * 1.5 : 0), y).setScale(s).setDepth(this.depthAt(c.x, c.y) + (c.air ? 50 : 0.5));
+      const sw = Q * 0.95 * look.scale * (c.air ? 0.8 : 1);
+      v.shadow?.setPosition(x, y + (c.air ? Q * 0.5 : Q * 0.05)).setDisplaySize(sw, sw * SIN * 0.7).setAlpha(c.air ? 0.35 : 0.6);
       if (c.hp < v.hp) { v.flash = time + 70; }
       v.hp = c.hp;
       if (time < v.flash) v.img.setTintMode(Phaser.TintModes.FILL).setTint(0xffffff);
@@ -404,13 +471,15 @@ class IsoScene extends Phaser.Scene {
     for (const [id, v] of this.creeps) {
       if (live.has(id)) continue;
       this.tweens.add({ targets: v.img, alpha: 0, scaleX: v.img.scaleX * 1.4, scaleY: v.img.scaleY * 0.3, duration: 240, onComplete: () => v.img.destroy() });
+      v.shadow?.destroy();
       this.creeps.delete(id);
     }
   }
 
   private makeCreep(c: Creep, model: string, _meta: SheetMeta): CreepView {
     const img = this.add.sprite(0, 0, `iso-creep:${model}`, 0);
-    const v: CreepView = { img, dir: 0, px: c.x, py: c.y, hp: c.hp, flash: 0, phase: Math.random() * 8 };
+    const shadow = this.add.image(0, 0, 'fx:shadow').setDepth(2.6);
+    const v: CreepView = { img, shadow, dir: 0, px: c.x, py: c.y, hp: c.hp, flash: 0, phase: Math.random() * 8 };
     this.creeps.set(c.id, v);
     return v;
   }
@@ -473,7 +542,6 @@ class IsoScene extends Phaser.Scene {
         const c = fam === 'fire' ? 0xff8030 : fam === 'frost' ? 0xbff0ff : 0xffd8a0;
         this.ring(x1, y1, (e.radius / g.cell) * Q, c);
         this.burst('fx:dot', c, x1, y1, fam === 'fire' ? 18 : 10);
-        if (fam === 'ground' || fam === 'shrapnel') this.cameras.main.shake(70, 0.0015);
       } else if (e.kind === 'death') {
         this.burst('fx:spark', 0xffd040, x1, y1 - Q * 0.5, 10);
         this.coinPop(x1, y1 - Q * 0.6);
@@ -482,7 +550,6 @@ class IsoScene extends Phaser.Scene {
       } else if (e.kind === 'leak') {
         this.burst('fx:dot', 0xff3030, x1, y1, 30);
         this.ring(x1, y1, Q * 4, 0xff3030);
-        this.cameras.main.shake(300, 0.008);
         this.cameras.main.flash(250, 120, 0, 0);
       }
     }
@@ -529,8 +596,9 @@ class IsoScene extends Phaser.Scene {
       o.lineStyle(2, 0xffffff, 0.6 + 0.4 * Math.sin(time / 200)).strokePoints(pts, true);
       if (sel.def.range) {
         const r = ((sel.def.range + (sel.def.size * g.cell) / 2) / g.cell) * Q;
-        o.fillStyle(0x8fb3ff, 0.1).fillEllipse(x, y, r * 2, r * 2 * SIN);
-        o.lineStyle(2, 0x8fb3ff, 0.9).strokeEllipse(x, y, r * 2, r * 2 * SIN);
+        o.fillStyle(0xffffff, 0.07).fillEllipse(x, y, r * 2, r * 2 * SIN);
+        o.lineStyle(Q * 0.12, 0x10200a, 0.18).strokeEllipse(x, y, r * 2, r * 2 * SIN);
+        o.lineStyle(Q * 0.05, 0xfff6dc, 0.7).strokeEllipse(x, y, r * 2, r * 2 * SIN);
       }
     }
     const ghost = this.ctrl.ghost();
@@ -560,8 +628,8 @@ class IsoScene extends Phaser.Scene {
     this.place(this.ghostBase, meta.base, x, y, Q / this.iso.ppu.tower);
     if (ghost.def.range) {
       const r = ((ghost.def.range + (ghost.def.size * c) / 2) / c) * Q;
-      o.fillStyle(tint, 0.07).fillEllipse(x, y, r * 2, r * 2 * SIN);
-      o.lineStyle(1.5, tint, 0.8).strokeEllipse(x, y, r * 2, r * 2 * SIN);
+      o.fillStyle(tint, 0.08).fillEllipse(x, y, r * 2, r * 2 * SIN);
+      o.lineStyle(Q * 0.05, tint, 0.75).strokeEllipse(x, y, r * 2, r * 2 * SIN);
     }
   }
 

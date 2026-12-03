@@ -71,14 +71,15 @@ function cameraAt(t: number): [number, number] {
 function drawIso(t: number) {
   const w = canvas.width;
   const h = canvas.height;
-  const zoom = Math.max(w / (isoMap.width * 0.7), h / (isoMap.height * 0.7)) * (1 + Math.sin(t / 17) * 0.03);
+  const zoom = (h / (isoMap.height * 0.9)) * (1 + Math.sin(t / 17) * 0.03);
   const cx = isoMap.width * (0.5 + Math.sin(t / 23) * 0.06);
   const cy = isoMap.height * (0.5 + Math.cos(t / 19) * 0.06);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#0c0e12';
   ctx.fillRect(0, 0, w, h);
   ctx.setTransform(zoom, 0, 0, zoom, w / 2 - cx * zoom, h / 2 - cy * zoom);
-  ctx.drawImage(isoMap, 0, 0);
+  const reach = Math.ceil(w / (2 * isoMap.width * zoom)) + 1;
+  for (let k = -reach; k <= reach; k++) ctx.drawImage(isoMap, k * isoMap.width, 0);
 }
 
 function draw(t: number) {

@@ -113,15 +113,15 @@ describe('Game', () => {
     expect([orig.gold, orig.lives, orig.bountyFor(WAVES[2]), orig.creepHpFor(WAVES[3]), orig.roundBonus()]).toEqual([10, 1, 3, 1000, 5]);
   });
 
-  it('solo mode uses the compact 56x40 map and routes through the central cube twice', () => {
+  it('solo mode uses the tall 24x36 map and routes through the central cube', () => {
     const solo = new Game({ seed: 1, mode: 'solo' });
     const orig = new Game({ seed: 1 });
-    expect([solo.cols, solo.rows]).toEqual([56, 40]);
+    expect([solo.cols, solo.rows]).toEqual([24, 36]);
     expect([orig.cols, orig.rows]).toEqual([114, 114]);
     expect(Number.isFinite(solo.pathLength())).toBe(true);
-    const inCube = solo.previewPath().map(([x, y]) => x > 23 * 64 && x < 33 * 64 && y > 15 * 64 && y < 25 * 64);
+    const inCube = solo.previewPath().map(([x, y]) => x > 6 * 64 && x < 18 * 64 && y > 15 * 64 && y < 23 * 64);
     const entries = inCube.filter((v, i) => v && !inCube[i - 1]).length;
-    expect(entries).toBeGreaterThanOrEqual(2);
+    expect(entries).toBeGreaterThanOrEqual(1);
     solo.setMode('original');
     expect([solo.cols, solo.rows]).toEqual([114, 114]);
   });

@@ -4,7 +4,7 @@
   "creep": 64,
   "ammo": 48,
   "map": {
-   "solo": 36,
+   "solo": 56,
    "original": 16
   }
  },
@@ -679,23 +679,23 @@
   },
   "bat": {
    "file": "creep-bat.webp",
-   "w": 52,
-   "h": 36,
-   "ax": 6.45734977722168,
-   "ay": 30.16361665725708,
-   "cols": 8,
+   "w": 64,
+   "h": 56,
+   "ax": 32,
+   "ay": 40,
+   "cols": 2,
    "rows": 8,
-   "fps": 6.4
+   "fps": 7
   },
   "dragon": {
    "file": "creep-dragon.webp",
-   "w": 52,
-   "h": 36,
-   "ax": 6.477455139160156,
-   "ay": 30.137792587280273,
-   "cols": 8,
+   "w": 64,
+   "h": 56,
+   "ax": 32,
+   "ay": 40,
+   "cols": 2,
    "rows": 8,
-   "fps": 4.800000114440921
+   "fps": 5
   },
   "ufo": {
    "file": "creep-ufo.webp",
@@ -759,10 +759,10 @@
  "maps": {
   "solo": {
    "file": "map-solo.webp",
-   "w": 2016,
-   "h": 1220,
+   "w": 1344,
+   "h": 1715,
    "ax": 0,
-   "ay": 40.26506853103638,
+   "ay": 62.63455104827881,
    "half": "map-solo@half.webp"
   },
   "original": {
@@ -773,5 +773,9 @@
    "ay": 17.895586013793945,
    "half": "map-original@half.webp"
   }
+ },
+ "portals": {
+  "spawn": "portal-spawn.webp",
+  "exit": "portal-exit.webp"
  }
 }

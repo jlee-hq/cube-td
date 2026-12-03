@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 const url = process.argv[2] ?? 'http://localhost:5199/dev/render.html';
 const outDir = join(process.cwd(), 'public', 'sprites', 'iso');
-const PPU = { tower: 64, creep: 64, ammo: 48, map: { solo: 36, original: 16 } };
+const PPU = { tower: 64, creep: 64, ammo: 48, map: { solo: 56, original: 16 } };
 const chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--remote-debugging-port=9340', `--user-data-dir=${mkdtempSync(join(tmpdir(), 'cdp-'))}`, 'about:blank'], { stdio: 'ignore' });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let ws;

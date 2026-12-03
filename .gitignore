@@ -2,3 +2,5 @@ node_modules
 dist
 balance*.log
 smoke*.png
+art-src/scenario/in/
+art-src/scenario/out/
