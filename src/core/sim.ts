@@ -1,8 +1,7 @@
-import { CELL, GRID, WAYPOINTS } from './lane1';
-import { SOLO_GRID, SOLO_MAP_WAYPOINTS } from './solo-map';
+import { CELL, SOLO_GRID, SOLO_MAP_WAYPOINTS } from './solo-map';
 import {
   BREAK_TIME, COPTER_COST, CREEPS_PER_WAVE, DIFFICULTIES, LIFE_COST, MAX_MOVE_SPEED,
-  RULES, SPAWN_INTERVAL, START_LIVES, TOWERS, WAVES, armorFactor, isArtillery, missileSpeed, type Mode, type Rules,
+  RULES, SPAWN_INTERVAL, TOWERS, WAVES, armorFactor, isArtillery, missileSpeed, type Rules,
   type DifficultyDef, type DifficultyId, type Tier, type TowerDef, type WaveDef,
 } from './data';
 
@@ -73,7 +72,7 @@ export interface Projectile {
   traveled: number;
 }
 
-export interface GameOptions { bugfixes?: boolean; seed?: number; mode?: Mode; rules?: Partial<Rules> }
+export interface GameOptions { bugfixes?: boolean; seed?: number; rules?: Partial<Rules> }
 
 export type PlaceResult = { ok: true } | { ok: false; reason: 'gold' | 'terrain' | 'occupied' | 'creep' | 'blocks' | 'locked' | 'phase' };
 
@@ -101,14 +100,13 @@ export class Game {
   buildable = new Uint8Array(0);
   occupied = new Int32Array(0);
   readonly bugfixes: boolean;
-  mode: Mode = 'original';
-  rules: Rules = RULES.original;
+  rules: Rules = RULES;
   private ruleOverrides: Partial<Rules> = {};
 
   phase: Phase = 'menu';
   difficulty: DifficultyDef = DIFFICULTIES[0];
   gold = 0;
-  lives = START_LIVES;
+  lives = RULES.startLives;
   level = 0;
   time = 0;
   phaseTimer = 0;
@@ -135,20 +133,18 @@ export class Game {
     this.bugfixes = opts.bugfixes ?? true;
     this.ruleOverrides = opts.rules ?? {};
     this.rng = mulberry32(opts.seed ?? Date.now());
-    this.setMode(opts.mode ?? 'original');
+    this.loadMap();
   }
 
   get wave(): WaveDef { return WAVES[Math.min(this.level, WAVES.length - 1)]; }
   get over(): boolean { return this.phase === 'won' || this.phase === 'lost'; }
   get hasFacility(): boolean { return this.towers.some((t) => t.def.unlocks); }
 
-  setMode(mode: Mode) {
-    if (this.phase !== 'menu') return;
-    this.mode = mode;
-    this.rules = { ...(RULES[mode] ?? RULES.original), ...this.ruleOverrides };
+  private loadMap() {
+    this.rules = { ...RULES, ...this.ruleOverrides };
     this.lives = this.rules.startLives;
-    const grid = mode === 'solo' ? SOLO_GRID : GRID;
-    const route = mode === 'solo' ? SOLO_MAP_WAYPOINTS : WAYPOINTS;
+    const grid = SOLO_GRID;
+    const route = SOLO_MAP_WAYPOINTS;
     this.cols = grid[0].length;
     this.rows = grid.length;
     this.width = this.cols * CELL;
@@ -179,7 +175,7 @@ export class Game {
   start(id: DifficultyId) {
     if (this.phase !== 'menu') return;
     this.difficulty = DIFFICULTIES.find((d) => d.id === id)!;
-    this.rules = { ...(RULES[this.mode] ?? RULES.original), ...(RULES[this.mode]?.byDifficulty?.[id] ?? {}), ...this.ruleOverrides };
+    this.rules = { ...RULES, ...(RULES.byDifficulty?.[id] ?? {}), ...this.ruleOverrides };
     this.gold = this.difficulty.startGold + this.rules.startGoldBonus;
     this.lives = this.rules.startLives;
     this.phase = 'countdown';
@@ -240,6 +236,19 @@ export class Game {
       total += Math.min(...this.targetCells[k - 1].map((i) => fields[k][i]));
     }
     return total;
+  }
+
+  /** Fraction of the route a creep has covered (0 at spawn, 1 at the exit). Used by the balance bot. */
+  routeDone(c: Creep): number {
+    const legs: number[] = [];
+    for (let k = 1; k < this.waypoints.length; k++) legs.push(Math.min(...this.targetCells[k - 1].map((i) => this.fields[k][i])));
+    const total = legs.reduce((a, b) => a + b, 0);
+    const here = c.air
+      ? Math.hypot(c.x - (this.waypoints[c.wp].x + this.waypoints[c.wp].w / 2), c.y - (this.waypoints[c.wp].y + this.waypoints[c.wp].h / 2)) / CELL
+      : this.fields[c.wp][this.cellAt(c.x, c.y)];
+    let left = Number.isFinite(here) ? Math.min(here, legs[c.wp - 1] ?? here) : 0;
+    for (let k = c.wp; k < legs.length; k++) left += legs[k];
+    return total > 0 ? Math.max(0, Math.min(1, 1 - left / total)) : 0;
   }
 
   pathLengthIf(defId: string, cx: number, cy: number): number | null {
@@ -305,7 +314,12 @@ export class Game {
   }
 
   creepHpFor(wave: WaveDef): number {
-    return Math.round(this.baseHp(wave) * this.rules.hpMul * (wave.air ? this.rules.airHpMul : 1));
+    const lvl = this.rules.hpByLevel?.[WAVES.indexOf(wave)] ?? 1;
+    return Math.round(this.baseHp(wave) * this.rules.hpMul * lvl * (wave.air ? this.rules.airHpMul : 1));
+  }
+
+  armorFor(wave: WaveDef): number {
+    return this.rules.armorByLevel?.[WAVES.indexOf(wave)] ?? wave.armor;
   }
 
   private baseHp(wave: WaveDef): number {
@@ -636,7 +650,7 @@ export class Game {
 
   private hit(t: Tower | undefined, c: Creep, raw: number) {
     if (c.hp <= 0) return;
-    const armor = c.wave.armor - (this.time < c.shredUntil ? c.shred : 0);
+    const armor = this.armorFor(c.wave) - (this.time < c.shredUntil ? c.shred : 0);
     const dmg = raw * armorFactor(armor);
     c.hp -= dmg;
     if (t) t.damage += dmg;

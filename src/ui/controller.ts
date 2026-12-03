@@ -1,5 +1,5 @@
 import { Game, type PlaceResult } from '../core/sim';
-import { BUILD_MENU, TOWERS, type Mode, type Tier, type TowerDef } from '../core/data';
+import { BUILD_MENU, TOWERS, type Tier, type TowerDef } from '../core/data';
 import { getSfx } from '../audio/sfx';
 
 export const REASONS: Record<Exclude<PlaceResult, { ok: true }>['reason'], string> = {
@@ -12,7 +12,6 @@ export const REASONS: Record<Exclude<PlaceResult, { ok: true }>['reason'], strin
   phase: 'Pick a difficulty first',
 };
 
-const MODE_KEY = 'cube-td:mode';
 
 export class Controller {
   game: Game;
@@ -26,12 +25,10 @@ export class Controller {
   toastUntil = 0;
   showPath = true;
   readonly sfx = getSfx();
-  mode: Mode = localStorage.getItem(MODE_KEY) === 'original' ? 'original' : 'solo';
   private listeners = new Set<() => void>();
 
   constructor(game = new Game()) {
     this.game = game;
-    this.game.setMode(this.mode);
     window.addEventListener('keydown', (e) => this.key(e));
   }
 
@@ -39,7 +36,7 @@ export class Controller {
   changed() { this.listeners.forEach((fn) => fn()); }
 
   reset() {
-    this.game = new Game({ mode: this.mode });
+    this.game = new Game();
     this.placing = null;
     this.selectedId = 0;
     this.tab = 'basic';
@@ -110,11 +107,6 @@ export class Controller {
     const g = this.game;
     switch (name) {
       case 'start': g.start(arg as Parameters<Game['start']>[0]); break;
-      case 'mode':
-        this.mode = arg as Mode;
-        localStorage.setItem(MODE_KEY, this.mode);
-        g.setMode(this.mode);
-        break;
       case 'build': this.startPlacing(arg!); return;
       case 'confirm': if (this.placing && this.hover) this.pointerDown(this.hover.cx, this.hover.cy, 0, false); return;
       case 'cancel': this.cancel(); return;

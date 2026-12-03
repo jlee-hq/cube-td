@@ -1,4 +1,5 @@
 import './start.css';
+import '../ui/portrait.css';
 import { Game } from '../core/sim';
 import { AIMS, creepScale, familyOf, proceduralArt, terrain } from '../art/procedural';
 import { getSfx } from '../audio/sfx';
@@ -21,7 +22,7 @@ isoMap.onload = () => { isoReady = true; };
 isoMap.src = import.meta.env.BASE_URL + (window.matchMedia('(pointer: coarse)').matches ? 'sprites/iso/map-solo@half.webp' : 'sprites/iso/map-solo.webp');
 
 function newAttractGame() {
-  const g = new Game({ seed: Math.floor(Math.random() * 1e9), mode: 'solo' });
+  const g = new Game({ seed: Math.floor(Math.random() * 1e9) });
   g.start('easy');
   g.gold = 1e6;
   g.lives = 1e6;

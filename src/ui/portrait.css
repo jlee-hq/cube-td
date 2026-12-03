@@ -1,0 +1,9 @@
+/* The game is portrait-only on phones: cover the screen with a rotate prompt in landscape. */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 560px) {
+  body::after {
+    content: 'Rotate your phone to portrait to play';
+    position: fixed; inset: 0; z-index: 1000;
+    display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center;
+    background: #0d1016; color: #e8ecf4; font: 600 18px/1.4 system-ui, sans-serif;
+  }
+}

@@ -1,4 +1,4 @@
-import { BREAK_TIME, BUILD_MENU, COPTER_COST, CREEPS_PER_WAVE, DIFFICULTIES, LIFE_COST, MODE_INFO, RULES, TOWERS, WAVES, avgDps, type Mode, type Tier, type TowerDef } from '../core/data';
+import { BREAK_TIME, BUILD_MENU, COPTER_COST, CREEPS_PER_WAVE, DIFFICULTIES, LIFE_COST, RULES, TOWERS, WAVES, avgDps, type Tier, type TowerDef } from '../core/data';
 import type { Game } from '../core/sim';
 import type { Controller } from './controller';
 
@@ -116,7 +116,7 @@ export function mountPanel(ctrl: Controller, panel: HTMLElement, overlay: HTMLEl
       const reward = g.earlyCallReward();
       const label = g.phase === 'wave' ? (can ? 'Send next level' : 'Spawning…') : reward > 0 ? `Send now <span class="reward">+${reward}g</span>` : 'Send now';
       return `<div class="phase-card ${g.phase}">
-          <div class="phase-top"><b>${title}</b><span class="chip">${g.difficulty.name} · ${MODE_INFO[g.mode].name}</span></div>
+          <div class="phase-top"><b>${title}</b><span class="chip">${g.difficulty.name}</span></div>
           <div class="phase-sub">${sub}</div>
           <div class="bar"><i style="width:${Math.round(Math.min(1, Math.max(0, pct)) * 100)}%"></i></div>
           <button class="btn primary send" data-action="next" ${can ? '' : 'disabled'} title="Send the next wave now [N]">${ICON.next}<span>${label}</span><kbd>N</kbd></button>
@@ -221,7 +221,7 @@ export function mountPanel(ctrl: Controller, panel: HTMLElement, overlay: HTMLEl
   const hudEl = els.get('hud')!.el;
   const topbar = document.createElement('div');
   topbar.className = 'topbar';
-  const mobile = window.matchMedia('(max-width: 900px) and (orientation: portrait), (max-height: 560px) and (orientation: landscape)');
+  const mobile = window.matchMedia('(max-width: 900px) and (orientation: portrait)');
   const placeHud = () => {
     const stageEl = overlay.parentElement!;
     if (mobile.matches) {
@@ -289,14 +289,12 @@ export function mountPanel(ctrl: Controller, panel: HTMLElement, overlay: HTMLEl
 
     const show = g.phase === 'menu' || g.over;
     overlay.style.display = show ? 'flex' : 'none';
-    const ok = `${g.phase}:${g.over ? g.kills : ''}:${g.mode}`;
+    const ok = `${g.phase}:${g.over ? g.kills : ''}`;
     if (!show || ok === overlayKey) return;
     overlayKey = ok;
     if (g.phase === 'menu') {
-      overlay.innerHTML = `<div class="card"><h1>New game</h1><p class="muted">Choose a rule set</p>
-        <div class="modes">${(['solo', 'original'] as Mode[]).map((m) => `<button class="${g.mode === m ? 'on' : ''}" data-action="mode" data-arg="${m}"><b>${MODE_INFO[m].name}</b><small>${MODE_INFO[m].blurb}</small></button>`).join('')}</div>
-        <p class="muted">Pick a difficulty</p>
-        <div class="diffs">${DIFFICULTIES.map((d) => `<button data-action="start" data-arg="${d.id}"><b>${d.name}</b><small>${d.startGold + (RULES[g.mode].byDifficulty?.[d.id]?.startGoldBonus ?? RULES[g.mode].startGoldBonus)}g start${d.speedMul > 1 ? ` · +${Math.round((d.speedMul - 1) * 100)}% speed` : ''}</small></button>`).join('')}</div>
+      overlay.innerHTML = `<div class="card"><h1>New game</h1><p class="muted">Pick a difficulty</p>
+        <div class="diffs">${DIFFICULTIES.map((d) => `<button data-action="start" data-arg="${d.id}"><b>${d.name}</b><small>${d.startGold + (RULES.byDifficulty?.[d.id]?.startGoldBonus ?? RULES.startGoldBonus)}g start${d.speedMul > 1 ? ` · +${Math.round((d.speedMul - 1) * 100)}% speed` : ''}</small></button>`).join('')}</div>
         <p class="muted small">${g.rules.startLives} ${g.rules.startLives === 1 ? 'life' : 'lives'}. Each leak costs a life; buy more for ${LIFE_COST}g. Every 4th level is an air wave.</p></div>`;
     } else {
       overlay.innerHTML = `<div class="card"><h1>${g.phase === 'won' ? 'Victory' : 'Defeat'}</h1>

@@ -244,8 +244,8 @@ export async function renderAmmo(name: string, ppu: number, dirs: number) {
   });
 }
 
-export async function renderMap(mode: 'solo' | 'original', ppu: number) {
-  const g = new Game({ mode });
+export async function renderMap(_mode: 'solo', ppu: number) {
+  const g = new Game();
   const W = g.cols, H = g.rows;
   const { scene, sun } = makeScene(Math.max(W, H));
   const groundTex = new THREE.CanvasTexture(terrain(g, Math.max(8, Math.round(4096 / Math.max(W, H))), { walls: false }));
@@ -331,7 +331,7 @@ export async function renderAll(ppu: { tower: number; creep: number; ammo: numbe
   for (const def of Object.values(TOWERS)) (out.towers as Record<string, unknown>)[def.id] = await renderTower(def, ppu.tower);
   for (const key of Object.keys(CREEP_MODELS) as (keyof typeof CREEP_MODELS)[]) (out.creeps as Record<string, unknown>)[key] = await renderCreep(key, ppu.creep);
   for (const [name, dirs] of [['weapon-ammo-arrow', 16], ['weapon-ammo-boulder', 1], ['weapon-ammo-cannonball', 1], ['weapon-ammo-bullet', 16]] as const) (out.ammo as Record<string, unknown>)[name] = await renderAmmo(name, ppu.ammo, dirs);
-  for (const [mode, p] of Object.entries(ppu.map)) (out.maps as Record<string, unknown>)[mode] = await renderMap(mode as 'solo' | 'original', p);
+  for (const [mode, p] of Object.entries(ppu.map)) (out.maps as Record<string, unknown>)[mode] = await renderMap(mode as 'solo', p);
   return out;
 }
 
@@ -371,8 +371,8 @@ export async function exportSpec(ppu: { tower: number; creep: number; ammo: numb
     const r = Math.max(b.max.x, -b.min.x, b.max.z, -b.min.z, b.max.y, -b.min.y) + 0.05;
     (spec.ammo as unknown[]).push({ name, file: `kenney-td/${name}.glb`, scale: 1.4, bounds: [[-r, -r, -r], [r, r, r]], dirs });
   }
-  for (const mode of Object.keys(ppu.map) as ('solo' | 'original')[]) {
-    const g = new Game({ mode });
+  for (const mode of Object.keys(ppu.map) as 'solo'[]) {
+    const g = new Game();
     const W = g.cols, H = g.rows;
     const tex = terrain(g, Math.max(8, Math.round(4096 / Math.max(W, H))), { walls: false }).toDataURL('image/png');
     let seed = 7;

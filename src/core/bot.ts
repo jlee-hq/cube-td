@@ -281,6 +281,8 @@ export interface RunResult {
   towers: number;
   topTower: string;
   livesBought: number;
+  /** Per level: furthest fraction of the route any creep of that wave reached (1 = leaked), and leaks. */
+  waves: { depth: number; leaks: number }[];
 }
 
 export function runBot(GameCtor: new (o: GameOptions) => Game, difficulty: Parameters<Game['start']>[0], opts: BotOptions, seed: number, gameOpts: GameOptions = {}): RunResult {
@@ -288,10 +290,21 @@ export function runBot(GameCtor: new (o: GameOptions) => Game, difficulty: Param
   g.start(difficulty);
   const bot = new Bot(g, opts);
   let earned = g.gold;
+  const waves = WAVES.map(() => ({ depth: 0, leaks: 0 }));
   while (!g.over && g.time < 4500) {
     bot.tick();
     const before = g.gold;
-    for (let i = 0; i < 10; i++) g.update(0.1);
+    for (let i = 0; i < 10; i++) {
+      const alive = g.creeps.map((c) => ({ c, d: g.routeDone(c) }));
+      const leaks = g.leaks;
+      g.update(0.1);
+      for (const c of g.creeps) { const w = waves[WAVES.indexOf(c.wave)]; w.depth = Math.max(w.depth, g.routeDone(c)); }
+      if (g.leaks > leaks) {
+        const now = new Set(g.creeps.map((c) => c.id));
+        const gone = alive.filter((a) => !now.has(a.c.id)).sort((a, b) => b.d - a.d);
+        for (const { c } of gone.slice(0, g.leaks - leaks)) { const w = waves[WAVES.indexOf(c.wave)]; w.leaks++; w.depth = 1; }
+      }
+    }
     earned += Math.max(0, g.gold - before);
   }
   const counts = new Map<string, number>();
@@ -301,6 +314,6 @@ export function runBot(GameCtor: new (o: GameOptions) => Game, difficulty: Param
     strategy: opts.strategy, difficulty, seed,
     result: g.phase === 'won' ? 'won' : g.phase === 'lost' ? 'lost' : 'timeout',
     level: g.level + 1, leaks: g.leaks, goldEarned: earned, goldLeft: g.gold, towers: g.towers.length,
-    topTower: top ? `${top[0]} x${top[1]}` : '-', livesBought: bot.livesBought,
+    topTower: top ? `${top[0]} x${top[1]}` : '-', livesBought: bot.livesBought, waves,
   };
 }

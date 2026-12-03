@@ -1,4 +1,5 @@
 import '../ui/style.css';
+import '../ui/portrait.css';
 import * as Phaser from 'phaser';
 import { Controller } from '../ui/controller';
 import { mountPanel } from '../ui/panel';
@@ -9,6 +10,7 @@ import { TOWERS, WAVES } from '../core/data';
 import type { Creep, Effect, Game, Tower } from '../core/sim';
 
 const Q = 32;
+const MAP = 'solo';
 const SIN = Math.sin((55 * Math.PI) / 180);
 const HZ = Math.cos((55 * Math.PI) / 180) * Q;
 const MAX_ZOOM = 2.5;
@@ -23,6 +25,7 @@ interface IsoManifest {
   ammo: Record<string, SheetMeta>;
   maps: Record<string, SheetMeta>;
   portals?: Record<string, string>;
+  paint?: Record<string, string>;
   creepLook: Record<string, { model: string; tint: string; scale: number }>;
 }
 
@@ -34,6 +37,8 @@ const AMMO: Partial<Record<ProjectileKind, { key: string; tint?: number; dirs: b
   rock: { key: 'weapon-ammo-boulder', dirs: false },
   shell: { key: 'weapon-ammo-cannonball', dirs: false },
 };
+// Longest side of painted projectiles, in cells.
+const PAINTED_SIZE: Partial<Record<ProjectileKind, number>> = { arrow: 1.0, bolt: 1.0, rock: 0.5, shell: 0.42, bullet: 0.38, shard: 0.8, fireball: 1.0, orb: 0.6 };
 const GLOW: Partial<Record<string, number>> = { fire: 0xff7030, frost: 0x80e0ff, cube: 0x40ffff, storm: 0x7090ff, death: 0xa060ff, pulse: 0x40ffb0, snare: 0xa0ff60, super: 0xc070ff };
 
 interface TowerView { base: Phaser.GameObjects.Image; turret?: Phaser.GameObjects.Image; glow?: Phaser.GameObjects.Image; shadow?: Phaser.GameObjects.Image; defId: string; rot: number }
@@ -115,6 +120,7 @@ class IsoScene extends Phaser.Scene {
       for (const [k, c] of Object.entries(m.creeps)) sheet(`iso-creep:${k}`, c);
       for (const [k, a] of Object.entries(m.ammo)) sheet(`iso-ammo:${k}`, a);
       for (const [k, f] of Object.entries(m.portals ?? {})) this.load.image(`iso-portal:${k}`, `${BASE}sprites/iso/${f}`);
+      for (const [k, f] of Object.entries(m.paint ?? {})) this.load.image(k, `${BASE}sprites/iso/${f}`);
       for (const [k, mp] of Object.entries(m.maps)) this.load.image(`iso-map:${k}`, `${BASE}sprites/iso/${LOW && mp.half ? mp.half : mp.file}`);
     });
   }
@@ -146,7 +152,7 @@ class IsoScene extends Phaser.Scene {
   private buildWallFronts(g: Game, s: number) {
     for (const w of this.wallFronts) w.destroy();
     this.wallFronts = [];
-    const key = `iso-map:${g.mode}`;
+    const key = `iso-map:${MAP}`;
     const src = this.textures.get(key).getSourceImage() as HTMLImageElement | HTMLCanvasElement;
     const cv = document.createElement('canvas');
     cv.width = src.width;
@@ -178,7 +184,7 @@ class IsoScene extends Phaser.Scene {
         }
         const sm = Float32Array.from(edge, (_, x) => { const v = []; for (let k = -3; k <= 3; k++) v.push(edge[Math.min(w - 1, Math.max(0, x + k))]); return v.sort((m, n) => m - n)[3]; });
         for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) d[px(x, y) + 3] = Math.round(255 * Math.min(1, Math.max(0, y - sm[x] + 1) / 2));
-        const tk = `wallfront:${g.mode}:${r}:${c0}`;
+        const tk = `wallfront:${MAP}:${r}:${c0}`;
         if (this.textures.exists(tk)) this.textures.remove(tk);
         const tc = this.textures.createCanvas(tk, w, h)!;
         tc.putData(img, 0, 0);
@@ -197,17 +203,17 @@ class IsoScene extends Phaser.Scene {
   private depthAt(x: number, y: number) { return 100 + (y + x * 0.01) / this.ctrl.game.cell; }
 
   private syncMap(g: Game) {
-    const key = `${g.mode}:${g.cols}x${g.rows}`;
+    const key = `${MAP}:${g.cols}x${g.rows}`;
     if (key === this.routeKey) return;
     this.routeKey = key;
-    const meta = this.iso.maps[g.mode];
-    const s = (Q / this.iso.ppu.map[g.mode]) * (LOW && meta.half ? 2 : 1);
-    const k = Q / this.iso.ppu.map[g.mode];
+    const meta = this.iso.maps[MAP];
+    const s = (Q / this.iso.ppu.map[MAP]) * (LOW && meta.half ? 2 : 1);
+    const k = Q / this.iso.ppu.map[MAP];
     this.mapW = meta.w * k;
     this.mapH = meta.h * k;
     this.ox = meta.ax * k;
     this.oy = meta.ay * k;
-    this.mapImg.setTexture(`iso-map:${g.mode}`).setOrigin(0, 0).setPosition(0, 0).setScale(s);
+    this.mapImg.setTexture(`iso-map:${MAP}`).setOrigin(0, 0).setPosition(0, 0).setScale(s);
     this.buildWallFronts(g, s);
     const wps = g.waypoints;
     [wps[0], wps[wps.length - 1]].forEach((r, i) => {
@@ -397,7 +403,7 @@ class IsoScene extends Phaser.Scene {
         targets.forEach((o) => o.setScale(o.scaleX * 1.25, sy * 0.25));
         this.tweens.add({ targets, scaleX: view.base.scaleX / 1.25, scaleY: sy, duration: 420, ease: 'Back.easeOut' });
         const [x, y] = this.towerScreen(t);
-        this.burst('fx:dot', 0xd8c8a0, x, y, 14);
+        this.burst(this.textures.exists('fx:puff') ? 'fx:puff' : 'fx:dot', 0xe8dcc0, x, y, 10);
         this.ring(x, y, Q * t.def.size * 0.9, 0xfff0c0);
       } else if (view.defId !== t.def.id) {
         this.dressTower(view, t);
@@ -490,6 +496,14 @@ class IsoScene extends Phaser.Scene {
       live.add(pr.id);
       const kind = PROJECTILES[familyOf(pr.source).family];
       let v = this.projectiles.get(pr.id);
+      const painted = !!this.iso.paint?.[`proj:${kind}`];
+      if (!v && painted) {
+        const img = this.add.image(0, 0, `proj:${kind}`);
+        if (kind === 'orb') img.setTint(hex(TOWERS[pr.source].color));
+        img.setScale((Q * (PAINTED_SIZE[kind] ?? 0.6)) / Math.max(img.width, img.height));
+        v = { img, kind };
+        this.projectiles.set(pr.id, v);
+      }
       if (!v) {
         const ammo = AMMO[kind];
         const img = ammo ? this.add.image(0, 0, `iso-ammo:${ammo.key}`, 0) : this.add.image(0, 0, `proj:${kind}`).setBlendMode(Phaser.BlendModes.ADD);
@@ -508,8 +522,9 @@ class IsoScene extends Phaser.Scene {
       const h = startH + (endH - startH) * t + (lob ? Math.sin(t * Math.PI) * Math.max(2.2, ((pr.traveled + remaining) / g.cell) * 0.9) : 0);
       const [x, y] = this.p(pr.x, pr.y);
       v.img.setPosition(x, y - h * HZ).setDepth(this.depthAt(pr.x, pr.y) + 60);
-      const ammo = AMMO[kind];
-      if (ammo?.dirs) {
+      const ammo = painted ? undefined : AMMO[kind];
+      if (painted && lob) v.img.setRotation(t * Math.PI * 3);
+      else if (ammo?.dirs) {
         const n = this.iso.ammo[ammo.key].cols;
         const a = Math.atan2(pr.ty - pr.y, pr.tx - pr.x);
         v.img.setFrame(((Math.round((a / (Math.PI * 2)) * n) % n) + n) % n);
@@ -542,6 +557,7 @@ class IsoScene extends Phaser.Scene {
         const c = fam === 'fire' ? 0xff8030 : fam === 'frost' ? 0xbff0ff : 0xffd8a0;
         this.ring(x1, y1, (e.radius / g.cell) * Q, c);
         this.burst('fx:dot', c, x1, y1, fam === 'fire' ? 18 : 10);
+        if ((fam === 'ground' || fam === 'shrapnel') && this.textures.exists('fx:puff')) this.burst('fx:puff', 0xd8ccb0, x1, y1, 5);
       } else if (e.kind === 'death') {
         this.burst('fx:spark', 0xffd040, x1, y1 - Q * 0.5, 10);
         this.coinPop(x1, y1 - Q * 0.6);
@@ -550,7 +566,6 @@ class IsoScene extends Phaser.Scene {
       } else if (e.kind === 'leak') {
         this.burst('fx:dot', 0xff3030, x1, y1, 30);
         this.ring(x1, y1, Q * 4, 0xff3030);
-        this.cameras.main.flash(250, 120, 0, 0);
       }
     }
   }
@@ -596,9 +611,7 @@ class IsoScene extends Phaser.Scene {
       o.lineStyle(2, 0xffffff, 0.6 + 0.4 * Math.sin(time / 200)).strokePoints(pts, true);
       if (sel.def.range) {
         const r = ((sel.def.range + (sel.def.size * g.cell) / 2) / g.cell) * Q;
-        o.fillStyle(0xffffff, 0.07).fillEllipse(x, y, r * 2, r * 2 * SIN);
-        o.lineStyle(Q * 0.12, 0x10200a, 0.18).strokeEllipse(x, y, r * 2, r * 2 * SIN);
-        o.lineStyle(Q * 0.05, 0xfff6dc, 0.7).strokeEllipse(x, y, r * 2, r * 2 * SIN);
+        this.rangeRing(o, x, y, r, 0xffffff, 0.07, [[Q * 0.12, 0x10200a, 0.18], [Q * 0.05, 0xfff6dc, 0.7]]);
       }
     }
     const ghost = this.ctrl.ghost();
@@ -628,8 +641,27 @@ class IsoScene extends Phaser.Scene {
     this.place(this.ghostBase, meta.base, x, y, Q / this.iso.ppu.tower);
     if (ghost.def.range) {
       const r = ((ghost.def.range + (ghost.def.size * c) / 2) / c) * Q;
-      o.fillStyle(tint, 0.08).fillEllipse(x, y, r * 2, r * 2 * SIN);
-      o.lineStyle(Q * 0.05, tint, 0.75).strokeEllipse(x, y, r * 2, r * 2 * SIN);
+      this.rangeRing(o, x, y, r, tint, 0.08, [[Q * 0.05, tint, 0.75]]);
+    }
+  }
+
+  // Range ellipse clipped to the map rectangle so it never spills over the page or panel.
+  private rangeRing(o: Phaser.GameObjects.Graphics, x: number, y: number, r: number, fill: number, fillA: number, strokes: [number, number, number][]) {
+    const g = this.ctrl.game;
+    const x0 = this.ox, y0 = this.oy, x1 = this.ox + g.cols * Q, y1 = this.oy + g.rows * Q * SIN;
+    const raw: Phaser.Math.Vector2[] = [];
+    for (let k = 0; k <= 128; k++) { const a = (k / 128) * Math.PI * 2; raw.push(new Phaser.Math.Vector2(x + Math.cos(a) * r, y + Math.sin(a) * r * SIN)); }
+    const inside = (v: Phaser.Math.Vector2) => v.x >= x0 && v.x <= x1 && v.y >= y0 && v.y <= y1;
+    o.fillStyle(fill, fillA).fillPoints(raw.map((v) => new Phaser.Math.Vector2(Phaser.Math.Clamp(v.x, x0, x1), Phaser.Math.Clamp(v.y, y0, y1))), true);
+    for (const [w, c, a] of strokes) {
+      o.lineStyle(w, c, a);
+      let run: Phaser.Math.Vector2[] = [];
+      for (const v of raw) {
+        if (inside(v)) { run.push(v); continue; }
+        if (run.length > 1) o.strokePoints(run);
+        run = [];
+      }
+      if (run.length > 1) o.strokePoints(run);
     }
   }
 
@@ -637,8 +669,14 @@ class IsoScene extends Phaser.Scene {
     const key = `${texture}:${tint}`;
     let em = this.emitters.get(key);
     if (!em) {
-      em = this.add.particles(0, 0, texture, {
-        lifespan: { min: 250, max: 650 }, speed: { min: 30, max: 140 }, scale: { start: 0.9, end: 0 }, alpha: { start: 1, end: 0 },
+      // Particle sizes are tuned for the 16px procedural textures; painted ones are larger.
+      const k = 16 / this.textures.get(texture).getSourceImage().width;
+      const puff = texture === 'fx:puff';
+      em = this.add.particles(0, 0, texture, puff ? {
+        lifespan: { min: 450, max: 900 }, speed: { min: 12, max: 55 }, scale: { start: 0.7 * k, end: 1.5 * k }, alpha: { start: 0.75, end: 0 },
+        rotate: { min: 0, max: 360 }, gravityY: -25, tint, emitting: false,
+      } : {
+        lifespan: { min: 250, max: 650 }, speed: { min: 30, max: 140 }, scale: { start: 0.9 * k, end: 0 }, alpha: { start: 1, end: 0 },
         rotate: { min: 0, max: 360 }, gravityY: 120, tint, blendMode: 'ADD', emitting: false,
       }).setDepth(4500);
       this.emitters.set(key, em);
@@ -652,11 +690,13 @@ class IsoScene extends Phaser.Scene {
 
   private ring(x: number, y: number, radius: number, tint: number) {
     const ring = this.add.image(x, y, 'fx:ring').setDepth(4400).setTint(tint).setBlendMode(Phaser.BlendModes.ADD).setDisplaySize(4, 4 * SIN);
-    this.tweens.add({ targets: ring, scaleX: (radius * 2) / 64, scaleY: (radius * 2 * SIN) / 64, alpha: 0, duration: 340, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
+    this.tweens.add({ targets: ring, scaleX: (radius * 2) / ring.width, scaleY: (radius * 2 * SIN) / ring.height, alpha: 0, duration: 340, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
   }
 
   private coinPop(x: number, y: number) {
-    const coin = this.add.image(x, y, 'fx:dot').setTint(0xffd34d).setDisplaySize(Q * 0.5, Q * 0.5).setDepth(4600);
+    const coin = this.textures.exists('fx:coin')
+      ? this.add.image(x, y, 'fx:coin').setDisplaySize(Q * 0.45, Q * 0.45).setDepth(4600)
+      : this.add.image(x, y, 'fx:dot').setTint(0xffd34d).setDisplaySize(Q * 0.5, Q * 0.5).setDepth(4600);
     this.tweens.add({ targets: coin, y: y - Q * 1.4, duration: 320, ease: 'Quad.easeOut', yoyo: false, onComplete: () => this.tweens.add({ targets: coin, alpha: 0, scale: coin.scale * 0.4, duration: 220, onComplete: () => coin.destroy() }) });
   }
 

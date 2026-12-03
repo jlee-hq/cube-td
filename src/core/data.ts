@@ -51,9 +51,7 @@ export const MAX_MOVE_SPEED = 522;
 export const SPAWN_INTERVAL = 5;
 export const CREEPS_PER_WAVE = 10;
 export const BREAK_TIME = 25;
-export const ROUND_BONUS = 5;
 export const LIFE_COST = 100;
-export const START_LIVES = 1;
 export const COPTER_COST: Record<Exclude<Tier, 'basic'>, number> = { super: 10, advanced: 25 };
 
 export const DIFFICULTIES: DifficultyDef[] = [
@@ -157,8 +155,6 @@ export const BUILD_MENU: Record<Tier, string[]> = {
 export const avgDps = (d: TowerDef) => (d.cooldown > 0 ? d.damage / d.cooldown : 0);
 export const armorFactor = (armor: number) => (armor >= 0 ? 1 - (0.06 * armor) / (1 + 0.06 * armor) : 2 - Math.pow(0.94, -armor));
 
-export type Mode = 'original' | 'solo';
-
 export interface Rules {
   bountyMul: number;
   roundBonusBase: number;
@@ -168,26 +164,26 @@ export interface Rules {
   startLives: number;
   startGoldBonus: number;
   earlyCallGold: number;
+  /** Per-level creep HP multiplier (index = level - 1); missing entries count as 1. */
+  hpByLevel?: number[];
+  /** Per-level creep armor, replacing the map's armor values when set. */
+  armorByLevel?: number[];
   byDifficulty?: Partial<Record<DifficultyId, Partial<Omit<Rules, 'byDifficulty'>>>>;
 }
 
-export const RULES: Record<Mode, Rules> = {
-  original: { bountyMul: 1, roundBonusBase: ROUND_BONUS, roundBonusPerLevel: 0, hpMul: 1, airHpMul: 1, startLives: START_LIVES, startGoldBonus: 0, earlyCallGold: 0 },
-  solo: {
-    bountyMul: 1.5, roundBonusBase: 5, roundBonusPerLevel: 3, hpMul: 1, airHpMul: 0.6, startLives: 3, startGoldBonus: 10, earlyCallGold: 1,
-    byDifficulty: {
-      normal: { bountyMul: 1.25, roundBonusPerLevel: 2, airHpMul: 0.75 },
-      hard: { bountyMul: 1.1, roundBonusPerLevel: 1, airHpMul: 0.85 },
-      insane: { bountyMul: 1, roundBonusPerLevel: 1, airHpMul: 0.9, startGoldBonus: 20 },
-      ultimate: { startGoldBonus: 35 },
-      usg: { startGoldBonus: 40 },
-    },
+export const RULES: Rules = {
+  bountyMul: 1.5, roundBonusBase: 5, roundBonusPerLevel: 3, hpMul: 1, airHpMul: 0.6, startLives: 3, startGoldBonus: 10, earlyCallGold: 1,
+  // Tuned with the balance bot: a slightly tougher start, more mid-game pressure (towers outscale the
+  // original HP tables there), and armor ramping from level 10 instead of jumping 0 -> 4 at level 21.
+  hpByLevel: [1.1, 1.13, 1.15, 1.18, 1.2, 1.32, 1.44, 1.56, 1.68, 1.8, 1.83, 1.87, 1.9, 1.93, 1.97, 2, 1.93, 1.85, 1.77, 1.7, 1.6, 1.5, 1.4, 1.3, 1.2, 1.16, 1.12, 1.08, 1.04, 1],
+  armorByLevel: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 3, 3, 3, 4, 4, 5, 6, 7, 8, 10, 12, 14, 16, 18, 18],
+  byDifficulty: {
+    normal: { bountyMul: 1.25, roundBonusPerLevel: 2, airHpMul: 0.75 },
+    hard: { bountyMul: 1.1, roundBonusPerLevel: 1, airHpMul: 0.85 },
+    insane: { bountyMul: 1, roundBonusPerLevel: 1, airHpMul: 0.9, startGoldBonus: 20 },
+    ultimate: { startGoldBonus: 35 },
+    usg: { startGoldBonus: 40 },
   },
-};
-
-export const MODE_INFO: Record<Mode, { name: string; blurb: string }> = {
-  original: { name: 'Original', blurb: 'Exact map numbers. Built for 8 players; very hard solo.' },
-  solo: { name: 'Solo balance', blurb: 'More gold, scaling round bonus, softer air waves, 3 lives.' },
 };
 
 const MISSILE_SPEED: Record<string, number> = {

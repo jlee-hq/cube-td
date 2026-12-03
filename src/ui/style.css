@@ -165,14 +165,12 @@ button[disabled] { cursor: default; }
 .card { background: var(--panel); border: 1px solid var(--border-2); border-radius: 14px; padding: 22px 26px; width: min(500px, calc(100% - 32px)); text-align: center; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); }
 .card h1 { margin: 0 0 4px; font-size: 26px; }
 .card p { margin: 10px 0 6px; }
-.modes, .diffs { display: grid; gap: 8px; }
-.modes { grid-template-columns: 1fr 1fr; }
+.diffs { display: grid; gap: 8px; }
 .diffs { grid-template-columns: repeat(3, 1fr); }
-.modes button, .diffs button { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px; text-align: left; transition: background 0.12s, border-color 0.12s; }
+.diffs button { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px; text-align: left; transition: background 0.12s, border-color 0.12s; }
 .diffs button { text-align: center; }
-.modes button:hover, .diffs button:hover { background: var(--card-2); border-color: #4a5670; }
-.modes button.on { border-color: var(--accent); background: rgba(79, 211, 227, 0.08); }
-.modes small, .diffs small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+.diffs button:hover { background: var(--card-2); border-color: #4a5670; }
+.diffs small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
 
 .banner { position: absolute; top: 18%; left: 50%; transform: translate(-50%, -50%); pointer-events: none; opacity: 0; z-index: 3; text-align: center; font: 800 30px/1.2 system-ui, sans-serif; color: #fff; text-shadow: 0 2px 10px #000, 0 0 2px #000; white-space: nowrap; }
 .banner small { display: block; font-size: 13px; font-weight: 700; opacity: 0.8; letter-spacing: 0.14em; text-transform: uppercase; }
@@ -210,29 +208,8 @@ button[disabled] { cursor: default; }
   .tile b { font-size: 15px; }
 }
 
-@media (max-height: 560px) and (orientation: landscape) {
-  #app { padding: 0; gap: 0; height: 100dvh; }
-  #stage.fill { min-width: 0; height: 100dvh; border-radius: 0; border: 0; }
-  #panel { width: 300px; height: 100dvh; border-radius: 0; padding: 6px; gap: 5px; }
-  .sec-log, .sec-sound, .sec-upcoming, .hint { display: none; }
-  .hud { grid-template-columns: repeat(4, 1fr); gap: 4px; }
-  .tile { padding: 4px 5px; gap: 4px; }
-  .tile .ic { display: none; }
-  .tile b { font-size: 14px; }
-  .phase-card { padding: 6px 8px; gap: 4px; }
-  .phase-sub { display: none; }
-  .tcard .tmeta { display: none; }
-  .tcard { min-height: 44px; min-width: 0; padding: 4px 6px; grid-template-columns: 28px 1fr; }
-  .tcard .tower-ic { width: 28px; height: 28px; }
-  .tname { font-size: 11px; padding-right: 26px; overflow: hidden; text-overflow: ellipsis; }
-  #panel { overflow-x: hidden; }
-  .build-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .card { padding: 12px 14px; }
-  .diffs { grid-template-columns: repeat(3, 1fr); }
-}
-
 .topbar { display: none; }
-@media (max-width: 900px) and (orientation: portrait), (max-height: 560px) and (orientation: landscape) {
+@media (max-width: 900px) and (orientation: portrait) {
   .topbar { display: block; z-index: 5; padding: 4px 6px; padding-top: max(4px, env(safe-area-inset-top)); background: var(--panel); border-bottom: 1px solid var(--border); }
   .topbar .hud { grid-template-columns: repeat(4, 1fr); gap: 4px; }
   .topbar .tile { padding: 3px 6px; gap: 5px; border-radius: 7px; }
@@ -240,10 +217,4 @@ button[disabled] { cursor: default; }
   .topbar .tile b { font-size: 14px; line-height: 1.15; }
   .topbar .ic { width: 20px; height: 20px; }
   .topbar .ic svg { width: 13px; height: 13px; }
-}
-@media (max-height: 560px) and (orientation: landscape) {
-  #app { position: relative; }
-  .topbar { position: absolute; top: 6px; left: max(6px, env(safe-area-inset-left)); width: 104px; padding: 0; background: none; border: 0; pointer-events: none; }
-  .topbar .hud { grid-template-columns: 1fr; }
-  .topbar .tile { background: rgba(12, 14, 18, 0.78); backdrop-filter: blur(4px); }
 }

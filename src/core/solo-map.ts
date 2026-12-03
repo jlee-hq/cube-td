@@ -1,3 +1,5 @@
+export const CELL = 64;
+
 export const SOLO_GRID: string[] = [
   "########################",
   "#,,,,,.......##........#",

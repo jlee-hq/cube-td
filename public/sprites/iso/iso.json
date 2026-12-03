@@ -4,8 +4,7 @@
   "creep": 64,
   "ammo": 48,
   "map": {
-   "solo": 56,
-   "original": 16
+   "solo": 56
   }
  },
  "creepLook": {
@@ -764,18 +763,24 @@
    "ax": 0,
    "ay": 62.63455104827881,
    "half": "map-solo@half.webp"
-  },
-  "original": {
-   "file": "map-original.webp",
-   "w": 1824,
-   "h": 1513,
-   "ax": 0,
-   "ay": 17.895586013793945,
-   "half": "map-original@half.webp"
   }
  },
  "portals": {
   "spawn": "portal-spawn.webp",
   "exit": "portal-exit.webp"
+ },
+ "paint": {
+  "proj:arrow": "proj-arrow.webp",
+  "proj:bolt": "proj-bolt.webp",
+  "proj:rock": "proj-rock.webp",
+  "proj:shell": "proj-shell.webp",
+  "proj:bullet": "proj-bullet.webp",
+  "proj:shard": "proj-shard.webp",
+  "proj:fireball": "proj-fireball.webp",
+  "proj:orb": "proj-orb.webp",
+  "fx:spark": "fx-spark.webp",
+  "fx:puff": "fx-puff.webp",
+  "fx:coin": "fx-coin.webp",
+  "fx:ring": "fx-ring.webp"
  }
 }

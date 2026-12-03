@@ -1,11 +1,16 @@
 import { spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const url = process.argv[2] ?? 'http://localhost:5199/dev/render.html';
 const outDir = join(process.cwd(), 'public', 'sprites', 'iso');
-const PPU = { tower: 64, creep: 64, ammo: 48, map: { solo: 56, original: 16 } };
+// The shipped sheets are painted Scenario art; a render would overwrite them with the 3D look.
+if (existsSync(join(outDir, 'iso.json')) && JSON.parse(readFileSync(join(outDir, 'iso.json'), 'utf8')).paint && process.env.FORCE !== '1') {
+  console.error('public/sprites/iso holds painted Scenario art; rendering would overwrite it. Re-run with FORCE=1 to render anyway.');
+  process.exit(1);
+}
+const PPU = { tower: 64, creep: 64, ammo: 48, map: { solo: 56 } };
 const chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--remote-debugging-port=9340', `--user-data-dir=${mkdtempSync(join(tmpdir(), 'cdp-'))}`, 'about:blank'], { stdio: 'ignore' });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let ws;

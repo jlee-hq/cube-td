@@ -1,14 +1,14 @@
 # cube-td
 
 Web remake (single lane) of the WC3 map Cube Defense 5.2. Source data was decoded from the .w3x
-(war3map.j, .w3u, .w3r, .wpm) into `src/core/data.ts` and `src/core/lane1.ts`.
+(war3map.j, .w3u, .w3r, .wpm) into `src/core/data.ts` (the original 114x114 lane grid lived in `src/core/lane1.ts`, removed with the Original mode; see git history).
 
 ## Location
 - Vite's dependency cache lives in the OS temp dir (`cacheDir` in vite.config.ts); inside Dropbox the cache rename fails with EBUSY and every dep returns 504.
-- Lives in the ai-claude Dropbox vault (`cube-td/`). `node_modules` is excluded from Dropbox sync via the `com.dropbox.ignored` stream; after a fresh clone or delete, recreate the folder and run `Set-Content -Path node_modules -Stream com.dropbox.ignored -Value 1` (PowerShell) before `npm ci`. Keep `dist/` and render logs out of the vault.
+- Lives in the ai-claude Dropbox vault (`cube-td/`). `node_modules` is excluded from Dropbox sync via the `com.dropbox.ignored` stream; after a fresh clone or delete, recreate the folder and run `Set-Content -Path node_modules -Stream com.dropbox.ignored -Value 1` (PowerShell) before `npm ci`. Keep `dist/` and render logs out of the vault: local builds write to `<OS temp>/cube-td-dist` (`build.outDir` in vite.config.ts); CI (`CI` env set) still builds to `dist/` for GitHub Pages.
 
 ## Layout
-- `src/core/` - framework-agnostic game: `data.ts` (waves, towers, difficulties), `lane1.ts` (114x114 grid at 64 WC3 units/cell, waypoints), `sim.ts` (Game class: pathing, spawning, combat, economy).
+- `src/core/` - framework-agnostic game: `data.ts` (waves, towers, difficulties), `solo-map.ts` (the only map: 24x36 grid at `CELL` = 64 WC3 units/cell, waypoints), `sim.ts` (Game class: pathing, spawning, combat, economy).
 - `src/ui/` - shared DOM panel, input controller, theme/terrain drawing.
 - `src/vanilla/main.ts` - Canvas 2D front end (`vanilla.html`).
 - `src/phaser/main.ts` - Phaser 4 front end (`phaser.html`).
@@ -17,7 +17,7 @@ Web remake (single lane) of the WC3 map Cube Defense 5.2. Source data was decode
 - `npm run dev` - dev server on http://localhost:5199
 - `npm run typecheck`
 - `npm test` - vitest headless sim tests (includes a full 30-level run, ~10s)
-- `npm run build` - typecheck + production build to `dist/`
+- `npm run build` - typecheck + production build (temp dir locally, `dist/` in CI)
 
 ## Notes
 - Distance fields must stay `Float64Array`; Float32 rounding makes Dijkstra re-relax nodes forever.
@@ -35,7 +35,7 @@ Web remake (single lane) of the WC3 map Cube Defense 5.2. Source data was decode
 
 ## Balance bot
 - `src/core/bot.ts`: a gold-honest automated player. Strategies: `defense`, `ground`, `super`, `greedy`, `maze` (maze = also places cheap towers on the path to lengthen it). Spends only earned gold, buys anti-air before air waves, optional life buying.
-- `npm run balance` runs `test/balance.test.ts` (excluded from `npm test`). Env: `DIFFS=easy,normal`, `STRATS=maze,super`, `SEEDS=1,2`, `LIVES=1`, `OUT=file.log` (rows are appended as each game finishes; console output only flushes at the end).
+- `npm run balance` runs `test/balance.test.ts` (excluded from `npm test`). Env: `DIFFS=easy,normal`, `STRATS=maze,super`, `SEEDS=1,2`, `LIVES=1`, `OUT=file.log` (rows are appended as each game finishes; console output only flushes at the end). Each row is followed by a per-level depth string: furthest tenth of the route any creep of that wave reached (0-9), `X` = leaked. Flat 0s mean no pressure; use it to judge the difficulty curve, not just win/loss.
 - Runs are slow (super/maze ~1.5-5 min per game). Run one process per difficulty in parallel.
 - The bot is a lower bound on what a good player can do, not a ceiling.
 
@@ -43,8 +43,10 @@ Web remake (single lane) of the WC3 map Cube Defense 5.2. Source data was decode
 - `src/audio/sfx.ts`: procedural WebAudio SFX (no files). Created lazily on first pointer/key press (autoplay policy). Mute: M key or panel button; volume persisted in localStorage `cube-td:audio`.
 
 ## Game modes
-- `RULES` in `src/core/data.ts`: `original` (original 114x114 map from `lane1.ts`, map numbers) and `solo` (tall phone-first 24x36 map in `src/core/solo-map.ts`, used on every device: route zig-zags spawn (top-left) -> WP1 (top-right) -> WP2 (left) -> WP3 (centre of a four-gate cube courtyard) -> WP4 (lower right) -> WP5 (lower left) -> exit room (bottom right); unmazed route ~94 cells (the old 56x40 map was ~175). ASCII-editable: `#` wall, `.` buildable, `,` walkable no-build; waypoint rects in `SOLO_MAP_WAYPOINTS`; showcase tower layout in `src/core/showcase.ts` must stay valid (The Cube is 4x4); 3 lives, +10 start gold, economy per difficulty in `byDifficulty`). `Game.setMode()` swaps the whole map (dims, grid, route). Chosen on the menu; persisted in localStorage `cube-td:mode` (default solo). Phaser re-renders terrain and re-fits the camera when the map changes; the compact map opens at full-map zoom.
-- `new Game({ mode, rules })` accepts partial rule overrides for tuning. Balance runs: `GAME_MODE=solo RULES='{"bountyMul":2}' npm run balance` (do not use `MODE`; Vite reserves it).
+- Solo is the only mode (the Original 114x114 mode was removed). `RULES` in `src/core/data.ts` is a single rule set for the tall phone-first 24x36 map in `src/core/solo-map.ts`: route zig-zags spawn (top-left) -> WP1 (top-right) -> WP2 (left) -> WP3 (centre of a four-gate cube courtyard) -> WP4 (lower right) -> WP5 (lower left) -> exit room (bottom right); unmazed route ~94 cells. ASCII-editable: `#` wall, `.` buildable, `,` walkable no-build; waypoint rects in `SOLO_MAP_WAYPOINTS`; showcase tower layout in `src/core/showcase.ts` must stay valid (The Cube is 4x4); 3 lives, +10 start gold, economy per difficulty in `byDifficulty`.
+- Difficulty curve: `hpByLevel` (HP multiplier per level) and `armorByLevel` (armor per level, replacing the decoded wave armor; read via `Game.armorFor()`) were tuned with the bot's depth strings: slightly tougher start (1.1-1.2x), more mid-game HP (up to 2x around L16, where towers outscaled the original tables), and armor ramping from L10 instead of jumping 0 -> 4 at L21.
+- `new Game({ rules })` accepts partial rule overrides for tuning. Balance runs: `RULES='{"bountyMul":2}' npm run balance`; `{"hpByLevel":[]}` reverts to the raw decoded HP tables.
+- Portrait-only on phones: `src/ui/portrait.css` (imported by the start page and Phaser) covers landscape touch screens with a rotate prompt. There is no landscape layout.
 
 ## Entry points (Phaser is the only active front end)
 - `index.html` + `src/start/` - start page with an attract-mode backdrop (real sim with a fixed tower layout, canvas 2D at 0.6x resolution, 30 fps cap; do not run the bot here, its path searches stall the main thread). Pressing Start (or Enter) unlocks audio and lazy-loads `src/phaser/main.ts`; Phaser (~1.4 MB) is not downloaded until then.
@@ -53,7 +55,7 @@ Web remake (single lane) of the WC3 map Cube Defense 5.2. Source data was decode
 - `npm run smoke -- <url> <out.png> <waitMs>` - real-click smoke test via Chrome DevTools Protocol (clicks Start, reports whether Phaser booted, saves a screenshot). Chrome CLI `--screenshot` mode stalls dynamic imports, so use this for the start flow.
 
 ## Send next wave
-- `Game.sendNext()` / `canSendNext()` / `earlyCallReward()`: skips the countdown/break (solo pays `earlyCallGold` per 5 s skipped; original pays 0), or once all 10 creeps of the current wave have spawned, starts the next level immediately and pays that round's bonus up front (waves overlap). Panel button + `N` key.
+- `Game.sendNext()` / `canSendNext()` / `earlyCallReward()`: skips the countdown/break (pays `earlyCallGold` per 5 s skipped), or once all 10 creeps of the current wave have spawned, starts the next level immediately and pays that round's bonus up front (waves overlap). Panel button + `N` key.
 - Panel (`src/ui/panel.ts`) takes the art map to render tower/creep icons; sections re-render only when their HTML changes.
 
 ## Projectiles
@@ -71,11 +73,14 @@ Web remake (single lane) of the WC3 map Cube Defense 5.2. Source data was decode
 - After any `render:sprites` / `render:blender` run, run `npm run optimize:sprites` (dev server up): converts sheets to WebP (~10x smaller), writes `@half` map variants, deletes the PNGs and updates `iso.json`. Phones/touch devices (`LOW` in phaser/main.ts) load half-size maps and emit half the particles.
 
 ## Scenario art (branch `scenario-art`)
-- Painted tower bases, turrets and the solo map come from Scenario (Riot team, VALORANT project; model `model_openai-gpt-image-2-5-sunburst`, img2img with the Blender render as structure + approved painted art as style refs). Sources/outputs live in `art-src/scenario/{in,out,orig}`; `orig/` holds the Blender originals used for footprint fitting.
+- Painted tower bases, turrets and the solo map come from Scenario (Riot team, VALORANT project; model `model_openai-gpt-image-2-5-sunburst`, img2img with the Blender render as structure + approved painted art as style refs). Sources/outputs live in `art-src/scenario/{in,out,orig}`; `in/` and `out/` (raw Scenario PNGs, ~160 MB) are gitignored and only backed up by Dropbox; `orig/` holds the Blender originals used for footprint fitting.
 - `scripts/scenario-sheet.mjs prep <name> <ids...>` / `import <name> <png>`: several bases per generation; import scales each painted tower to the original's opaque width and bottom-centres it on the footprint.
 - `scripts/scenario-turret.mjs prep|import <id> [png]`: 16 turret directions as a 4x4 grid in one generation (keeps rotation consistent). After import, turrets are re-centred on the painted platform (x = base centre, y = base top + 0.33 * base width).
 - Map repaint must keep every wall on the same pixels; verify with a 50% overlay against `orig/map-solo.webp` before writing `map-solo.webp` + `@half`.
-- `npm run render:sprites` / `render:blender` overwrite the painted sheets; don't run them on this branch unless re-painting afterwards. Phaser draws a soft `fx:shadow` ellipse under every tower because painted bases have no baked shadow.
+- `npm run render:sprites` / `render:blender` would overwrite the painted sheets, so both refuse to run while `iso.json` has a `paint` section (set `FORCE=1` to override). Phaser draws a soft `fx:shadow` ellipse under every tower because painted bases have no baked shadow.
 - Creeps: `scripts/scenario-creep.mjs prep|import <model>` repaints a whole 8-direction x N-frame sheet in one generation (S = upscale, G = grid columns). Painted creeps are kept light/neutral because `creepLook` tints them per wave. Bat and dragon sheets were blank in the Blender pass; they are now painted from procedural direction guides (`/tmp/guide.mjs` pattern: 8 headings x 2 wing frames, 64x56 frames, `cols: 2`). Creeps get an in-engine `fx:shadow`.
 - Portals: `iso.json` `portals: { spawn, exit }` -> painted `portal-*.webp` drawn with normal blend and a slow pulse (falls back to the procedural spinning portals when absent).
+- Projectiles and hit effects: `scripts/scenario-proj.mjs <png>` cuts a 4x3 sheet (arrow, bolt, rock, shell / bullet, shard, fireball, orb / spark, puff, coin, ring) into `proj-*.webp` / `fx-*.webp` and records them in `iso.json` `paint` (texture key -> file). Phaser loads them under the same keys as the procedural textures (`proj:<kind>`, `fx:spark`, `fx:ring`), so they replace them; painted projectiles use normal blend, sizes in `PAINTED_SIZE`, and `fx:puff` / `fx:coin` are painted-only extras. The orb is white so it can be tinted per tower.
+- Turret re-centring after `scenario-turret.mjs import` is a constant per-tower vertical shift of the imported sheet (e.g. oC36 +21 px, oC08 +50 px); when replacing a turret sheet, measure the shift between the old import and the shipped sheet and apply it to the new one. The OpenAI model can reject prompts that mention weapons ("crossbow"); describe them as props.
+- Walls are baked into the map, so Phaser cuts each exposed wall row out of the map texture along its painted top edge (`buildWallFronts`) and draws it above anything standing behind. Range ellipses are clipped to the map rectangle (`rangeRing`).
 - Path preview is animated cream chevrons with a dark outline; range ellipses are cream with a soft dark halo.

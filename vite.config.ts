@@ -7,6 +7,9 @@ export default defineConfig({
   cacheDir: resolve(tmpdir(), 'vite-cube-td'),
   server: { port: 5199, strictPort: true },
   build: {
+    // Local builds go to the OS temp dir: inside Dropbox, emptying dist/ fails with EBUSY/EPERM. CI (GitHub Pages) keeps dist/.
+    outDir: process.env.CI ? 'dist' : resolve(tmpdir(), 'cube-td-dist'),
+    emptyOutDir: true,
     chunkSizeWarningLimit: 1500,
     rollupOptions: {
       input: {
