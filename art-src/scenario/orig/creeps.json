@@ -1,0 +1,62 @@
+{
+ "skeleton": {
+  "file": "creep-skeleton.webp",
+  "w": 89,
+  "h": 85,
+  "ax": 25.13231658935547,
+  "ay": 64.35601043701172,
+  "cols": 8,
+  "rows": 8,
+  "fps": 8
+ },
+ "slime": {
+  "file": "creep-slime.webp",
+  "w": 128,
+  "h": 105,
+  "ax": 44.708683013916016,
+  "ay": 68.25457000732422,
+  "cols": 8,
+  "rows": 8,
+  "fps": 9.600000228881841
+ },
+ "bat": {
+  "file": "creep-bat.webp",
+  "w": 64,
+  "h": 56,
+  "ax": 32,
+  "ay": 40,
+  "cols": 2,
+  "rows": 8,
+  "fps": 7
+ },
+ "dragon": {
+  "file": "creep-dragon.webp",
+  "w": 64,
+  "h": 56,
+  "ax": 32,
+  "ay": 40,
+  "cols": 2,
+  "rows": 8,
+  "fps": 5
+ },
+ "ufo": {
+  "file": "creep-ufo.webp",
+  "w": 111,
+  "h": 105,
+  "ax": 35.84000015258789,
+  "ay": 74.92026138305664,
+  "cols": 1,
+  "rows": 8,
+  "fps": 0
+ },
+ "ufoB": {
+  "file": "creep-ufoB.webp",
+  "w": 111,
+  "h": 94,
+  "ax": 35.96796798706055,
+  "ay": 63.54306602478027,
+  "cols": 1,
+  "rows": 8,
+  "fps": 0
+ }
+}

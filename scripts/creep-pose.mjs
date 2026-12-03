@@ -24,6 +24,24 @@ const url = await run(`new Promise((ok) => { const i = new Image(); i.onload = (
   const m = ${JSON.stringify(m)};
   const c = document.createElement('canvas'); c.width = m.w; c.height = m.h * m.rows; const x = c.getContext('2d');
   for (let r = 0; r < m.rows; r++) x.drawImage(i, ${col} * m.w, r * m.h, m.w, m.h, 0, r * m.h, m.w, m.h);
+  // Drop detached specks (bits of neighbouring cells picked up by the import); keep blobs >= 4% of the frame's largest.
+  const img = x.getImageData(0, 0, c.width, c.height), d = img.data, W = c.width;
+  for (let r = 0; r < m.rows; r++) {
+    const seen = new Int32Array(m.w * m.h).fill(-1), sizes = [];
+    for (let p = 0; p < m.w * m.h; p++) {
+      if (seen[p] >= 0 || d[((r * m.h + Math.floor(p / m.w)) * W + (p % m.w)) * 4 + 3] < 24) continue;
+      const id = sizes.length, st = [p]; seen[p] = id; let n = 0;
+      while (st.length) { const q = st.pop(); n++; const qx = q % m.w, qy = Math.floor(q / m.w);
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = qx + dx, ny = qy + dy; if (nx < 0 || ny < 0 || nx >= m.w || ny >= m.h) continue;
+          const nq = ny * m.w + nx; if (seen[nq] >= 0 || d[((r * m.h + ny) * W + nx) * 4 + 3] < 24) continue; seen[nq] = id; st.push(nq); } }
+      sizes.push(n);
+    }
+    const big = Math.max(0, ...sizes);
+    for (let p = 0; p < m.w * m.h; p++) { const id = seen[p]; if (id >= 0 && sizes[id] < big * 0.04) d[((r * m.h + Math.floor(p / m.w)) * W + (p % m.w)) * 4 + 3] = 0; }
+    // faint alpha fringe left around removed specks
+    for (let p = 0; p < m.w * m.h; p++) if (seen[p] < 0) d[((r * m.h + Math.floor(p / m.w)) * W + (p % m.w)) * 4 + 3] = 0;
+  }
+  x.putImageData(img, 0, 0);
   ok(c.toDataURL('image/webp', 0.9)); }; i.src = 'data:image/webp;base64,${readFileSync(join(isoDir, m.file)).toString('base64')}'; })`);
 writeFileSync(join(isoDir, m.file), Buffer.from(url.split(',')[1], 'base64'));
 iso.creeps[model] = { ...m, cols: 1, fps: 0, gait };
