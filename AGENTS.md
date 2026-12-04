@@ -3,6 +3,12 @@
 Web remake (single lane) of the WC3 map Cube Defense 5.2. Source data was decoded from the .w3x
 (war3map.j, .w3u, .w3r, .wpm) into `src/core/data.ts` (the original 114x114 lane grid lived in `src/core/lane1.ts`, removed with the Original mode; see git history).
 
+## Status (2026-12-04)
+- Everything is on `main` and live at https://jlee-hq.github.io/cube-td/ (GitHub Actions deploys on push to `main`).
+- Shipped: tall 24x36 portrait map (solo only), painted Scenario art for towers, turrets, map, portals, projectiles/fx and the mercenary creep crew with painted walk cycles, tuned difficulty curve (`hpByLevel` / `armorByLevel`), creeps walking exactly the previewed path.
+- Scenario spend so far: ~1,060 credits (Riot team, VALORANT project, no task id required).
+- Open items: the user has not yet confirmed the new walk cycles and flyer flap in motion; Hard difficulty got noticeably harder with the new curve (bot: ground-only dies ~L10); walk cycles exist only for the 4 humans (roller/hovertank/bossmech use procedural roll/hover, glider/flyer procedural flap).
+
 ## Location
 - Vite's dependency cache lives in the OS temp dir (`cacheDir` in vite.config.ts); inside Dropbox the cache rename fails with EBUSY and every dep returns 504.
 - Lives in the ai-claude Dropbox vault (`cube-td/`). `node_modules` is excluded from Dropbox sync via the `com.dropbox.ignored` stream; after a fresh clone or delete, recreate the folder and run `Set-Content -Path node_modules -Stream com.dropbox.ignored -Value 1` (PowerShell) before `npm ci`. Keep `dist/` and render logs out of the vault: local builds write to `<OS temp>/cube-td-dist` (`build.outDir` in vite.config.ts); CI (`CI` env set) still builds to `dist/` for GitHub Pages.
@@ -73,7 +79,7 @@ Web remake (single lane) of the WC3 map Cube Defense 5.2. Source data was decode
 - Blender pipeline (`npm run render:blender`, needs the dev server running): `scripts/render-blender.mjs` exports a scene spec via `exportSpec()` in render.ts, then `scripts/blender_render.py` renders with Cycles (shadow catcher, soft sun, denoise) into the same sheet format and merges `iso.json`. Full run ~18 min (2px Freestyle outlines, rim light, AgX Punchy grading, and `stylize()` per material: AO-darkened creases + 1.15 saturation; ground excluded; creeps skip AO and outlines and get a 1.45x brighter base colour); `ONLY=tower|creep|ammo|map` and `FILTER=<tower ids>` limit it. SHIPPED: all sheets (towers, creeps, ammo, maps) come from Blender. Quaternius FBX materials import with Alpha 0 (invisible); `import_fbx()` forces Alpha 1. Kenney GLBs contain every face twice (one copy inward-facing), which blacks out Cycles shading; `fix_normals()` deletes the duplicates. Note `render:sprites` overwrites all sheets with the three.js versions.
 - After any `render:sprites` / `render:blender` run, run `npm run optimize:sprites` (dev server up): converts sheets to WebP (~10x smaller), writes `@half` map variants, deletes the PNGs and updates `iso.json`. Phones/touch devices (`LOW` in phaser/main.ts) load half-size maps and emit half the particles.
 
-## Scenario art (branch `scenario-art`)
+## Scenario art
 - Painted tower bases, turrets and the solo map come from Scenario (Riot team, VALORANT project; model `model_openai-gpt-image-2-5-sunburst`, img2img with the Blender render as structure + approved painted art as style refs). Sources/outputs live in `art-src/scenario/{in,out,orig}`; `in/` and `out/` (raw Scenario PNGs, ~160 MB) are gitignored and only backed up by Dropbox; `orig/` holds the Blender originals used for footprint fitting.
 - `scripts/scenario-sheet.mjs prep <name> <ids...>` / `import <name> <png>`: several bases per generation; import scales each painted tower to the original's opaque width and bottom-centres it on the footprint.
 - `scripts/scenario-turret.mjs prep|import <id> [png]`: 16 turret directions as a 4x4 grid in one generation (keeps rotation consistent). After import, turrets are re-centred on the painted platform (x = base centre, y = base top + 0.33 * base width).
