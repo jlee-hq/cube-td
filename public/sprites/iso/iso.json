@@ -658,14 +658,14 @@
  "creeps": {
   "grunt": {
    "file": "creep-grunt.webp",
-   "w": 152,
-   "h": 132,
-   "ax": 76,
-   "ay": 88,
-   "cols": 1,
+   "w": 98,
+   "h": 150,
+   "ax": 49,
+   "ay": 121,
+   "cols": 8,
    "rows": 8,
    "fps": 0,
-   "gait": "walk"
+   "stride": 0.9
   },
   "roller": {
    "file": "creep-roller.webp",
@@ -684,9 +684,10 @@
    "h": 80,
    "ax": 44,
    "ay": 52,
-   "cols": 2,
+   "cols": 1,
    "rows": 8,
-   "fps": 7
+   "fps": 0,
+   "gait": "fly"
   },
   "flyer": {
    "file": "creep-flyer.webp",
@@ -694,9 +695,10 @@
    "h": 84,
    "ax": 46,
    "ay": 54,
-   "cols": 2,
+   "cols": 1,
    "rows": 8,
-   "fps": 5
+   "fps": 0,
+   "gait": "fly"
   },
   "hovertank": {
    "file": "creep-hovertank.webp",
@@ -722,36 +724,36 @@
   },
   "brawler": {
    "file": "creep-brawler.webp",
-   "w": 174,
-   "h": 132,
-   "ax": 87,
-   "ay": 88,
-   "cols": 1,
+   "w": 130,
+   "h": 135,
+   "ax": 65,
+   "ay": 109,
+   "cols": 8,
    "rows": 8,
    "fps": 0,
-   "gait": "walk"
+   "stride": 0.9
   },
   "heavy": {
    "file": "creep-heavy.webp",
-   "w": 148,
-   "h": 132,
-   "ax": 74,
-   "ay": 88,
-   "cols": 1,
+   "w": 112,
+   "h": 150,
+   "ax": 56,
+   "ay": 121,
+   "cols": 8,
    "rows": 8,
    "fps": 0,
-   "gait": "walk"
+   "stride": 0.9
   },
   "captain": {
    "file": "creep-captain.webp",
-   "w": 170,
-   "h": 132,
-   "ax": 85,
-   "ay": 88,
-   "cols": 1,
+   "w": 90,
+   "h": 150,
+   "ax": 45,
+   "ay": 121,
+   "cols": 8,
    "rows": 8,
    "fps": 0,
-   "gait": "walk"
+   "stride": 0.9
   }
  },
  "ammo": {

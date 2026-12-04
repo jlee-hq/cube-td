@@ -17,7 +17,7 @@ const MAX_ZOOM = 2.5;
 const BASE = import.meta.env.BASE_URL;
 const LOW = window.matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 700;
 
-interface SheetMeta { half?: string; file: string; w: number; h: number; ax: number; ay: number; cols: number; rows: number; fps?: number; gait?: 'walk' | 'roll' | 'hover' }
+interface SheetMeta { half?: string; file: string; w: number; h: number; ax: number; ay: number; cols: number; rows: number; fps?: number; gait?: 'walk' | 'roll' | 'hover' | 'fly'; stride?: number }
 interface IsoManifest {
   ppu: { tower: number; creep: number; ammo: number; map: Record<string, number> };
   towers: Record<string, { base: SheetMeta; turret?: SheetMeta }>;
@@ -460,7 +460,9 @@ class IsoScene extends Phaser.Scene {
       const slowed = g.time < c.slowUntil;
       const frames = meta.cols;
       const speedMul = slowed ? 0.5 : stunned || snared ? 0 : 1;
-      const col = frames > 1 ? Math.floor(((time / 1000) * (meta.fps ?? 8) * speedMul + v.phase)) % frames : 0;
+      // Painted walk cycles (`stride` = cells walked per full cycle) step with distance, so feet don't slide.
+      const col = frames <= 1 ? 0 : meta.stride ? Math.floor((v.dist / meta.stride) * frames + v.phase) % frames
+        : Math.floor(((time / 1000) * (meta.fps ?? 8) * speedMul + v.phase)) % frames;
       const hips = v.legs && this.hips.get(look.model);
       if (hips) v.img.setFrame(`b${v.dir}`);
       else v.img.setFrame(v.dir * frames + col);
@@ -470,12 +472,16 @@ class IsoScene extends Phaser.Scene {
       const step = (v.dist / 0.45 + v.phase) * Math.PI;
       const g8 = meta.gait;
       const hop = g8 === 'walk' ? Math.abs(Math.sin(step)) : g8 === 'roll' ? Math.abs(Math.sin(step * 1.5)) * 0.35 : g8 === 'hover' ? 0.5 + 0.5 * Math.sin(time / 420 + v.phase) : 0;
-      const lift = hop * Q * (g8 === 'hover' ? 0.06 : hips ? 0.045 : 0.1) * Math.min(1.4, look.scale);
+      // Flyers: one painted pose per direction; the flap is a quick wing-span stretch, plus a slow bob and bank.
+      const flap = g8 === 'fly' ? Math.sin(time / 95 + v.phase * 3) : 0;
+      const lift = g8 === 'fly' ? (0.5 + 0.5 * Math.sin(time / 380 + v.phase)) * Q * 0.12 : hop * Q * (g8 === 'hover' ? 0.06 : hips ? 0.045 : 0.1) * Math.min(1.4, look.scale);
       const squash = g8 === 'walk' ? 1 - (hips ? 0.035 : 0.07) * (1 - hop) : 1;
       const tilt = g8 === 'walk' ? Math.sin(step) * (hips ? 0.045 : 0.09) : g8 === 'roll' ? Math.sin(step * 0.75) * 0.05 : 0;
       const px = x + (stunned ? Math.sin(time / 30) * 1.5 : 0);
       const depth = this.depthAt(c.x, c.y) + (c.air ? 50 : 0.5);
-      v.img.setPosition(px, y - lift).setScale(s * (2 - squash), s * squash).setRotation(tilt).setDepth(depth);
+      const fx = 1 + flap * 0.09, fy = 1 - flap * 0.035;
+      const bank = g8 === 'fly' ? Math.sin(time / 700 + v.phase) * 0.06 : 0;
+      v.img.setPosition(px, y - lift).setScale(s * (2 - squash) * fx, s * squash * fy).setRotation(tilt + bank).setDepth(depth);
       if (hips && v.legs) {
         // Legs step alternately: each lower leg is pinned at the cut (drawn behind the body) and the stepping one
         // shortens so its foot lifts off the ground while the other stays planted. No rotation, so no seams open.
