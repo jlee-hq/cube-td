@@ -126,7 +126,7 @@ const loop = (t) => {
     // Flyers: same quick wing-span stretch, bob and bank as Phaser.
     const flap = m.gait === 'fly' ? Math.sin(t / 95 + phase * 3) : 0;
     if (m.gait === 'fly') x.translate(0, -(0.5 + 0.5 * Math.sin(t / 380 + phase)) * 32 * 0.12 * 3);
-    x.rotate(tilt + (m.gait === 'fly' ? Math.sin(t / 700 + phase) * 0.06 : 0)); x.scale((2 - squash) * (1 + flap * 0.09), squash * (1 - flap * 0.035));
+    x.rotate(tilt + (m.gait === 'fly' ? Math.sin(t / 700 + phase) * 0.06 : 0)); x.scale((2 - squash) * (1 + flap * 0.25), squash * (1 - flap * 0.12));
     const hip = hips[look.model]?.[viewDir];
     if (hip === undefined) x.drawImage(f, -m.ax * s, -m.ay * s, m.w * s, m.h * s);
     else {

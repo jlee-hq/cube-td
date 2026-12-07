@@ -479,7 +479,7 @@ class IsoScene extends Phaser.Scene {
       const tilt = g8 === 'walk' ? Math.sin(step) * (hips ? 0.045 : 0.09) : g8 === 'roll' ? Math.sin(step * 0.75) * 0.05 : 0;
       const px = x + (stunned ? Math.sin(time / 30) * 1.5 : 0);
       const depth = this.depthAt(c.x, c.y) + (c.air ? 50 : 0.5);
-      const fx = 1 + flap * 0.09, fy = 1 - flap * 0.035;
+      const fx = 1 + flap * 0.25, fy = 1 - flap * 0.12;
       const bank = g8 === 'fly' ? Math.sin(time / 700 + v.phase) * 0.06 : 0;
       v.img.setPosition(px, y - lift).setScale(s * (2 - squash) * fx, s * squash * fy).setRotation(tilt + bank).setDepth(depth);
       if (hips && v.legs) {

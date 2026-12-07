@@ -11,17 +11,17 @@
   "hC26": {
    "model": "grunt",
    "tint": "#ffffff",
-   "scale": 0.85
+   "scale": 0.65
   },
   "hC27": {
    "model": "grunt",
    "tint": "#ffffff",
-   "scale": 0.8655172413793103
+   "scale": 0.85
   },
   "hC28": {
    "model": "grunt",
    "tint": "#ffffff",
-   "scale": 0.8810344827586206
+   "scale": 1.05
   },
   "nC51": {
    "model": "glider",
@@ -31,17 +31,17 @@
   "hC30": {
    "model": "grunt",
    "tint": "#ffffff",
-   "scale": 0.9120689655172414
+   "scale": 1.25
   },
   "hC31": {
    "model": "brawler",
    "tint": "#ffffff",
-   "scale": 0.9275862068965517
+   "scale": 0.8
   },
   "lvl7": {
    "model": "brawler",
    "tint": "#ffffff",
-   "scale": 0.943103448275862
+   "scale": 1
   },
   "lvl8": {
    "model": "glider",
@@ -51,7 +51,7 @@
   "lvl9": {
    "model": "brawler",
    "tint": "#ffffff",
-   "scale": 0.9741379310344828
+   "scale": 1.2
   },
   "lv10": {
    "model": "roller",
@@ -61,7 +61,7 @@
   "lv11": {
    "model": "brawler",
    "tint": "#ffffff",
-   "scale": 1.0051724137931035
+   "scale": 1.4
   },
   "lv12": {
    "model": "glider",
@@ -76,12 +76,12 @@
   "lv14": {
    "model": "heavy",
    "tint": "#ffffff",
-   "scale": 1.0517241379310345
+   "scale": 0.95
   },
   "lv15": {
    "model": "heavy",
    "tint": "#ffffff",
-   "scale": 1.3874137931034483
+   "scale": 1.2
   },
   "lv16": {
    "model": "flyer",
@@ -101,7 +101,7 @@
   "lv19": {
    "model": "heavy",
    "tint": "#ffffff",
-   "scale": 1.1293103448275863
+   "scale": 1.45
   },
   "lv20": {
    "model": "glider",
@@ -116,12 +116,12 @@
   "lv22": {
    "model": "captain",
    "tint": "#ffffff",
-   "scale": 1.1758620689655173
+   "scale": 1.05
   },
   "lv23": {
    "model": "captain",
    "tint": "#ffffff",
-   "scale": 1.1913793103448276
+   "scale": 1.35
   },
   "lv24": {
    "model": "flyer",
